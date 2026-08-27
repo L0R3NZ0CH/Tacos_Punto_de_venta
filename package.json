@@ -1,0 +1,26 @@
+{
+  "name": "tacoos",
+  "private": true,
+  "version": "0.1.0",
+  "description": "TacoOS — sistema de punto de venta para taquería",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "test:unit": "turbo run test --filter=./packages/*",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "pnpm --filter @tacoos/db generate",
+    "db:migrate": "pnpm --filter @tacoos/db migrate",
+    "db:seed": "pnpm --filter @tacoos/db seed",
+    "package": "turbo run build --filter=@tacoos/desktop... && pnpm --filter @tacoos/desktop exec electron-builder"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  }
+}

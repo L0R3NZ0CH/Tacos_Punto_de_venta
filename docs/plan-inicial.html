@@ -1,0 +1,1370 @@
+<title>TacoOS Arquitectura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<style>
+  :root {
+    --ground:      #ECEEEA;
+    --surface:     #FAFBF8;
+    --surface-2:   #E3E6E0;
+    --ink:         #191C19;
+    --ink-2:       #5B625B;
+    --ink-3:       #858C84;
+    --rule:        #D2D6CE;
+    --rule-strong: #B6BCB2;
+    --accent:      #0E6A52;
+    --accent-soft: #D9E9E1;
+    --warn:        #9C5B08;
+    --warn-soft:   #F2E5CC;
+    --crit:        #9E2E1F;
+    --crit-soft:   #F3DCD7;
+
+    --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --f-body:    "Public Sans", "Segoe UI", system-ui, sans-serif;
+    --f-mono:    "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+    --measure: 68ch;
+    --s1: 0.35rem; --s2: 0.7rem; --s3: 1.1rem; --s4: 1.75rem;
+    --s5: 2.75rem; --s6: 4.25rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #111412;
+      --surface:     #191D1A;
+      --surface-2:   #232823;
+      --ink:         #E7EAE5;
+      --ink-2:       #A0A79E;
+      --ink-3:       #7B827A;
+      --rule:        #2B302B;
+      --rule-strong: #3D443C;
+      --accent:      #4CC49B;
+      --accent-soft: #14312A;
+      --warn:        #D9A15A;
+      --warn-soft:   #35291560;
+      --crit:        #E58C7C;
+      --crit-soft:   #38201B;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:      #111412;
+    --surface:     #191D1A;
+    --surface-2:   #232823;
+    --ink:         #E7EAE5;
+    --ink-2:       #A0A79E;
+    --ink-3:       #7B827A;
+    --rule:        #2B302B;
+    --rule-strong: #3D443C;
+    --accent:      #4CC49B;
+    --accent-soft: #14312A;
+    --warn:        #D9A15A;
+    --warn-soft:   #35291560;
+    --crit:        #E58C7C;
+    --crit-soft:   #38201B;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 16px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+    padding: 0;
+  }
+
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: var(--s5) var(--s3) var(--s6);
+    gap: var(--s5);
+  }
+  @media (min-width: 1080px) {
+    .shell { grid-template-columns: 232px minmax(0, 1fr); gap: var(--s6); align-items: start; }
+  }
+
+  /* ---------- Índice lateral ---------- */
+  .idx { font-family: var(--f-mono); font-size: 0.735rem; line-height: 1.5; }
+  @media (min-width: 1080px) { .idx { position: sticky; top: var(--s4); } }
+  .idx-title {
+    text-transform: uppercase; letter-spacing: 0.13em; font-size: 0.66rem;
+    color: var(--ink-3); margin: 0 0 var(--s2); font-weight: 700;
+  }
+  .idx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .idx-list a {
+    color: var(--ink-2); text-decoration: none; display: grid;
+    grid-template-columns: 2.1em 1fr; padding: 0.28em 0; border-top: 1px solid var(--rule);
+  }
+  .idx-list li:last-child a { border-bottom: 1px solid var(--rule); }
+  .idx-list a:hover { color: var(--accent); }
+  .idx-list a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .idx-list .n { color: var(--ink-3); }
+
+  /* ---------- Cabecera ---------- */
+  .masthead { border-bottom: 3px solid var(--ink); padding-bottom: var(--s3); margin-bottom: var(--s5); }
+  .brand {
+    font-family: var(--f-display); font-weight: 700; font-size: clamp(2.6rem, 7vw, 4.6rem);
+    line-height: 0.92; letter-spacing: -0.035em; margin: 0; text-wrap: balance;
+    font-variation-settings: "opsz" 84;
+  }
+  .brand em { font-style: normal; color: var(--accent); }
+  .dek {
+    max-width: var(--measure); margin: var(--s3) 0 0; font-size: 1.05rem; color: var(--ink-2);
+  }
+  .meta {
+    font-family: var(--f-mono); font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--ink-3); margin-top: var(--s3);
+    display: flex; flex-wrap: wrap; gap: var(--s3);
+  }
+
+  /* ---------- Secciones ---------- */
+  main { display: flex; flex-direction: column; gap: var(--s6); min-width: 0; }
+  section { scroll-margin-top: var(--s3); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+  .sec-head { display: flex; flex-direction: column; gap: var(--s1); border-top: 2px solid var(--ink); padding-top: var(--s2); }
+  .sec-num {
+    font-family: var(--f-mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  h2 {
+    font-family: var(--f-display); font-weight: 700; font-size: clamp(1.55rem, 3.2vw, 2.1rem);
+    line-height: 1.08; letter-spacing: -0.025em; margin: 0; text-wrap: balance;
+  }
+  h3 {
+    font-family: var(--f-display); font-weight: 700; font-size: 1.12rem; letter-spacing: -0.012em;
+    margin: var(--s3) 0 0; line-height: 1.25; text-wrap: balance;
+  }
+  h4 {
+    font-family: var(--f-mono); font-weight: 700; font-size: 0.74rem; text-transform: uppercase;
+    letter-spacing: 0.11em; color: var(--ink-2); margin: var(--s2) 0 0;
+  }
+  p { margin: 0; max-width: var(--measure); }
+  section > p + p, .body > p + p { margin-top: var(--s2); }
+  a { color: var(--accent); }
+
+  ul, ol { margin: 0; padding-left: 1.25em; max-width: var(--measure); display: flex; flex-direction: column; gap: 0.3em; }
+  li::marker { color: var(--ink-3); }
+  strong { font-weight: 600; color: var(--ink); }
+  code {
+    font-family: var(--f-mono); font-size: 0.86em; background: var(--surface-2);
+    padding: 0.08em 0.34em; border-radius: 3px; color: var(--ink);
+  }
+
+  /* ---------- Bloques ---------- */
+  .panel {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 4px;
+    padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2);
+  }
+
+  .decision {
+    background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--accent);
+    border-radius: 3px; padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2);
+  }
+  .decision.is-warn { border-left-color: var(--warn); }
+  .decision.is-crit { border-left-color: var(--crit); }
+  .chip {
+    font-family: var(--f-mono); font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.12em; padding: 0.2em 0.55em; border-radius: 2px; align-self: flex-start;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .chip.is-warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.is-crit { background: var(--crit-soft); color: var(--crit); }
+  .chip.is-mute { background: var(--surface-2); color: var(--ink-2); }
+  .decision p { max-width: 62ch; }
+  .verdict { font-weight: 600; }
+
+  pre {
+    font-family: var(--f-mono); font-size: 0.775rem; line-height: 1.55; margin: 0;
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 4px;
+    padding: var(--s3); overflow-x: auto; color: var(--ink);
+  }
+  pre.mermaid {
+    background: var(--surface); text-align: center; padding: var(--s4) var(--s2);
+  }
+  .scroll { overflow-x: auto; }
+
+  .recibo {
+    font-family: var(--f-mono); font-size: 0.76rem; line-height: 1.5; white-space: pre;
+    background: var(--surface); border: 1px dashed var(--rule-strong); border-radius: 2px;
+    padding: var(--s3); max-width: 46ch; overflow-x: auto; color: var(--ink);
+  }
+
+  table {
+    border-collapse: collapse; width: 100%; font-size: 0.815rem;
+    font-variant-numeric: tabular-nums; min-width: 520px;
+  }
+  caption {
+    text-align: left; font-family: var(--f-mono); font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: 0.11em; color: var(--ink-2); padding-bottom: var(--s2); font-weight: 700;
+  }
+  th, td { text-align: left; padding: 0.5em 0.85em 0.5em 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  thead th {
+    font-family: var(--f-mono); font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--ink-3); border-bottom: 1px solid var(--rule-strong); font-weight: 700;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code { background: none; padding: 0; color: var(--accent); }
+  .col-t { font-family: var(--f-mono); white-space: nowrap; font-weight: 500; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: var(--s3); }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s3); }
+
+  .phase { display: grid; grid-template-columns: 1fr; gap: var(--s2); border-top: 1px solid var(--rule-strong); padding-top: var(--s2); }
+  @media (min-width: 720px) { .phase { grid-template-columns: 150px minmax(0,1fr); gap: var(--s3); } }
+  .phase-tag { font-family: var(--f-mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .phase-tag span { display: block; color: var(--ink-3); font-weight: 400; letter-spacing: 0.04em; text-transform: none; margin-top: 0.2em; }
+
+  .risk { display: grid; gap: var(--s1); border-top: 1px solid var(--rule); padding-top: var(--s2); }
+  .risk-h { display: flex; align-items: baseline; gap: var(--s2); flex-wrap: wrap; }
+  .risk-h strong { font-family: var(--f-display); font-size: 1rem; }
+
+  .q {
+    background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 4px;
+    padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2);
+  }
+  .q-num { font-family: var(--f-mono); font-size: 0.7rem; font-weight: 700; color: var(--ink-3); letter-spacing: 0.1em; }
+  .q h3 { margin: 0; }
+  .q .rec { font-size: 0.9rem; color: var(--ink-2); }
+  .q .rec b { color: var(--accent); font-weight: 600; }
+
+  hr { border: none; border-top: 1px solid var(--rule); margin: 0; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="shell">
+
+<nav class="idx" aria-label="Índice">
+  <p class="idx-title">Contenido</p>
+  <ul class="idx-list">
+    <li><a href="#confirmado"><span class="n">✓</span><span>Confirmado</span></a></li>
+    <li><a href="#s0"><span class="n">00</span><span>Conflictos detectados</span></a></li>
+    <li><a href="#s1"><span class="n">01</span><span>Arquitectura</span></a></li>
+    <li><a href="#s2"><span class="n">02</span><span>Stack</span></a></li>
+    <li><a href="#s3"><span class="n">03</span><span>Componentes</span></a></li>
+    <li><a href="#s4"><span class="n">04</span><span>Base de datos</span></a></li>
+    <li><a href="#s5"><span class="n">05</span><span>Módulos</span></a></li>
+    <li><a href="#s6"><span class="n">06</span><span>Carpetas</span></a></li>
+    <li><a href="#s7"><span class="n">07</span><span>API</span></a></li>
+    <li><a href="#s8"><span class="n">08</span><span>Flujo Desktop</span></a></li>
+    <li><a href="#s9"><span class="n">09</span><span>Flujo Móvil</span></a></li>
+    <li><a href="#s10"><span class="n">10</span><span>Impresión</span></a></li>
+    <li><a href="#s11"><span class="n">11</span><span>CFDI</span></a></li>
+    <li><a href="#s12"><span class="n">12</span><span>Auth y permisos</span></a></li>
+    <li><a href="#s13"><span class="n">13</span><span>Fases</span></a></li>
+    <li><a href="#s14"><span class="n">14</span><span>Riesgos</span></a></li>
+    <li><a href="#s15"><span class="n">15</span><span>Decisiones</span></a></li>
+  </ul>
+</nav>
+
+<main>
+
+  <header class="masthead">
+    <h1 class="brand">Taco<em>OS</em><br>Arquitectura y plan</h1>
+    <p class="dek">Diseño técnico completo previo a la primera línea de código: arquitectura, stack, modelo de datos, API, impresión térmica, CFDI, seguridad y un plan por fases. Pensado para funcionar el primer día en una taquería y para convertirse después en producto multi‑sucursal.</p>
+    <p class="meta"><span>Documento 1 de 1 · Pre‑implementación</span><span>18 ago 2026</span><span>Q1–Q4 confirmadas</span></p>
+  </header>
+
+  <section id="confirmado">
+    <div class="sec-head">
+      <p class="sec-num">Confirmado — 18 ago 2026</p>
+      <h2>Parámetros fijados por el cliente</h2>
+    </div>
+    <p>Estas cuatro respuestas ya están incorporadas al diseño de las secciones siguientes.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Pregunta</th><th>Respuesta</th><th>Consecuencia en el código</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="col-t">Q1 · IVA</td>
+            <td class="col-t">Incluido en el precio</td>
+            <td><code>products.tax_included = true</code> por defecto, tasa 1600 pb. La base se calcula hacia atrás: <code>base = round(total × 10000 / 11600)</code>. El ticket desglosa subtotal e IVA. Descuentos y propinas se reparten con residuo determinista.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Q2 · Topología</td>
+            <td class="col-t">Una caja + meseros con teléfono</td>
+            <td>La PC de caja es el servidor de sucursal, con IP fija. <strong>Mesas sube al centro de la Fase 2</strong> y la app móvil se vuelve prioridad real, no accesoria. Propinas se modelan desde la Fase 2.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Q3 · Día de negocio</td>
+            <td class="col-t">Corte a las 5:00 AM</td>
+            <td><code>branches.business_day_cutoff_min = 300</code>. Toda orden calcula su <code>business_day</code> al cobrarse; ningún reporte usa la fecha natural.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Q4 · Impresora</td>
+            <td class="col-t">Epson TM‑T20 (M249A)</td>
+            <td>80 mm, 42 caracteres en Font A. Se calibra contra este equipo concreto. Detalle en §10.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 00 ============ -->
+  <section id="s0">
+    <div class="sec-head">
+      <p class="sec-num">00 — Análisis previo</p>
+      <h2>Conflictos y ambigüedades en los requisitos</h2>
+    </div>
+    <p>Antes de proponer nada, esto es lo que encontré al leer los 54 puntos. No son objeciones: son puntos donde el documento se contradice o donde falta una decisión que cambia el código.</p>
+
+    <div class="decision is-warn">
+      <span class="chip is-warn">Contradicción</span>
+      <p><strong>§2 pide PostgreSQL, pero también admite SQLite para modo local.</strong> Son decisiones incompatibles en el mismo binario.</p>
+      <p class="verdict">Resolución: SQLite (WAL) como motor local del servidor de sucursal; PostgreSQL como motor de la nube en el futuro tier SaaS. El esquema se escribe una vez y se mantiene compatible con ambos. Detalle en §02.</p>
+    </div>
+
+    <div class="decision is-warn">
+      <span class="chip is-warn">Contradicción</span>
+      <p><strong>§42 exige <code>DECIMAL</code>/<code>NUMERIC</code>, pero SQLite no tiene tipo decimal</strong> — y aun en PostgreSQL, el driver de Node devuelve <code>numeric</code> como string y termina convertido a float por descuido.</p>
+      <p class="verdict">Resolución: todo el dinero se almacena y se calcula como <strong>enteros de centavos</strong> (<code>INTEGER</code>). Cumple el espíritu de §42 (cero aritmética flotante) y es más seguro que <code>NUMERIC</code> en JavaScript. Las cantidades de ingredientes se guardan como enteros en milésimas de la unidad base.</p>
+    </div>
+
+    <div class="decision is-warn">
+      <span class="chip is-warn">Contradicción</span>
+      <p><strong>§3 dice que el Administrador puede «eliminar usuarios» y «eliminar trabajadores»; §22 y §5 prohíben borrar registros con historial.</strong></p>
+      <p class="verdict">Resolución: <em>no existe el borrado físico</em> en ninguna entidad de negocio. «Eliminar» en la interfaz significa desactivar y revocar acceso (<code>deleted_at</code> + <code>active=false</code> + tokens revocados). Se comunica al usuario con esas palabras, no con «eliminado».</p>
+    </div>
+
+    <div class="decision is-warn">
+      <span class="chip is-warn">Contradicción</span>
+      <p><strong>§3 dice que el Trabajador no puede modificar precios ni aplicar descuentos; §7 dice que sí puede «con permiso».</strong></p>
+      <p class="verdict">Resolución: RBAC granular por permiso (no por rol rígido) + <strong>flujo de autorización supervisora</strong>: el cajero intenta la acción, el sistema pide el PIN de alguien con ese permiso, la acción se ejecuta sin cerrar la sesión del cajero y queda en auditoría con ambos usuarios. Es como funcionan los POS reales.</p>
+    </div>
+
+    <h3>Requisitos ausentes que un POS de taquería sí necesita</h3>
+    <p>Los agrego al diseño porque su ausencia se descubriría el primer día de uso:</p>
+    <ul>
+      <li><strong>Propinas.</strong> No aparecen en el documento. Afectan al corte de caja, a la nómina y al reparto entre empleados. Se modelan desde la Fase 2.</li>
+      <li><strong>Día de negocio ≠ día natural.</strong> Una taquería cierra a las 2:00 AM; esas ventas pertenecen al día anterior. Sin un <em>corte horario configurable</em>, todos los reportes salen mal. Cada orden guarda su <code>business_day</code>.</li>
+      <li><strong>Factura global (público en general).</strong> §15 solo contempla facturar una venta. En la práctica el 98 % de las ventas de una taquería van a una <em>factura global</em> diaria o mensual con RFC <code>XAXX010101000</code>. Sin esto el módulo fiscal no sirve.</li>
+      <li><strong>IVA incluido en el precio.</strong> En México los precios de mostrador se muestran con IVA incluido. Esto cambia toda la aritmética de la venta. Es la decisión Q3 de §15.</li>
+      <li><strong>Cortesías y mermas de producto terminado</strong> (el taco que se cayó, el de la casa). Sin registrarlas, el inventario teórico y el real divergen y nadie sabe por qué.</li>
+      <li><strong>Múltiples terminales.</strong> §2 asume una computadora, pero §32 implica varios dispositivos concurrentes. La arquitectura lo resuelve de raíz (§01) sin costo adicional.</li>
+      <li><strong>Reembolsos parciales.</strong> §12 lista el estado «Reembolsada» pero no el flujo. Se modela como movimiento negativo, nunca como edición de la venta original.</li>
+    </ul>
+
+    <div class="decision">
+      <span class="chip is-mute">Nota de alcance</span>
+      <p>Los puntos §26 (análisis inteligente) y §27 (predicción) se implementan como <strong>reglas estadísticas deterministas</strong> sobre datos reales, tal como pides. Si no hay historial suficiente, la interfaz dice literalmente «Datos insuficientes para realizar predicción» y no muestra un número. Nunca se fabrica un dato.</p>
+    </div>
+  </section>
+
+  <!-- ============ 01 ============ -->
+  <section id="s1">
+    <div class="sec-head">
+      <p class="sec-num">01 — Arquitectura general</p>
+      <h2>Un solo servidor de sucursal, muchos clientes</h2>
+    </div>
+
+    <p>La decisión estructural más importante del proyecto es <em>dónde vive la lógica de negocio</em>. Hay dos caminos y solo uno cumple tus requisitos §30–§32 sin duplicar código.</p>
+
+    <div class="decision is-crit">
+      <span class="chip is-crit">Decisión estructural</span>
+      <p><strong>Propuesta:</strong> la lógica de negocio vive en <em>un único servidor HTTP + WebSocket</em> (Node + Fastify) que Electron arranca como proceso hijo en la computadora designada como «servidor de sucursal». El POS de escritorio consume esa API por HTTP igual que cualquier otro cliente. El teléfono se conecta al mismo servidor por la red WiFi local.</p>
+      <p><strong>Por qué:</strong> la alternativa obvia — lógica dentro de Electron por IPC, más una API aparte para el móvil — obliga a escribir y mantener <em>dos</em> implementaciones de cada regla (precios, inventario, permisos) y dos rutas de autenticación. Es la fuente número uno de bugs en sistemas así.</p>
+      <p><strong>Ventaja:</strong> un solo camino de código auditado; el móvil funciona <em>sin internet</em> (solo WiFi del local); una segunda o tercera caja se conecta el día que haga falta sin reescribir nada; y el mismo servidor, sin cambios de lógica, se despliega en la nube cuando llegue el modelo SaaS.</p>
+      <p><strong>Impacto:</strong> hay que designar una PC como servidor y fijarle IP local. El instalador pregunta «¿esta computadora es el servidor o una caja adicional?». Es la única complejidad extra, y se paga una vez.</p>
+    </div>
+
+    <h3>Principios que gobiernan todo el código</h3>
+    <div class="grid-2">
+      <div class="panel">
+        <h4>Local primero</h4>
+        <p>La venta nunca depende de internet. Base de datos local, servidor local, impresión local. Internet solo se necesita para timbrar CFDI y para la futura sincronización con la nube — y ambos son asíncronos y reintentables.</p>
+      </div>
+      <div class="panel">
+        <h4>Multi‑tenant desde el día uno</h4>
+        <p>Toda tabla de negocio lleva <code>org_id</code> y <code>branch_id</code> aunque hoy solo exista una taquería. Añadirlos después obliga a migrar 40 tablas y reescribir cada query. Añadirlos ahora cuesta cero.</p>
+      </div>
+      <div class="panel">
+        <h4>Identificadores UUIDv7</h4>
+        <p>Nada de <code>AUTOINCREMENT</code> en entidades de negocio: dos sucursales generarían el mismo ID. UUIDv7 es ordenable por tiempo (buen índice) y único globalmente. Los folios legibles (<code>A‑000381</code>) son un campo aparte, por sucursal.</p>
+      </div>
+      <div class="panel">
+        <h4>El dominio es código puro</h4>
+        <p>Cálculo de totales, descuentos, cambio, consumo de receta, puntos, nómina y préstamos viven en <code>packages/core</code> como funciones puras sin base de datos. Se prueban en milisegundos y se reutilizan en servidor, escritorio y móvil.</p>
+      </div>
+      <div class="panel">
+        <h4>Historia inmutable</h4>
+        <p>Ventas, movimientos de inventario, movimientos de caja y auditoría son <em>append‑only</em>. Una cancelación o un reembolso son registros nuevos, nunca una edición ni un borrado. El stock actual es una caché derivada de los movimientos.</p>
+      </div>
+      <div class="panel">
+        <h4>Integraciones tras una interfaz</h4>
+        <p>Impresora, PAC de facturación y terminal bancaria se consumen a través de interfaces con implementación <em>mock</em> incluida. El sistema es programable y testeable sin hardware ni credenciales reales.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 ============ -->
+  <section id="s2">
+    <div class="sec-head">
+      <p class="sec-num">02 — Stack tecnológico</p>
+      <h2>Qué se usa y por qué</h2>
+    </div>
+
+    <div class="scroll">
+      <table>
+        <caption>Elecciones y alternativa descartada</caption>
+        <thead>
+          <tr><th>Capa</th><th>Elección</th><th>Razón / alternativa descartada</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-t">Shell de escritorio</td>
+            <td class="col-t">Electron 33 +<br>electron‑builder</td>
+            <td>Confirmo tu preferencia. Descarto <strong>Tauri</strong> pese a su binario más pequeño: la impresión ESC/POS por USB y serie, el acceso a la cola de impresión de Windows y los módulos nativos de SQLite exigirían escribir plugins en Rust. Electron da acceso directo a todo el ecosistema Node donde ya existen esas librerías. El peso extra (~120 MB) es irrelevante en una PC de mostrador.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Interfaz</td>
+            <td class="col-t">React 19 + TypeScript<br>+ Vite</td>
+            <td>Confirmo tu preferencia. Vite da recarga instantánea en desarrollo, clave para iterar la pantalla de venta.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Estado</td>
+            <td class="col-t">TanStack Query +<br>Zustand</td>
+            <td>Query para datos del servidor (caché, revalidación, reintentos). Zustand para el carrito en curso, que debe responder en menos de un cuadro de animación sin tocar la red.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Estilos</td>
+            <td class="col-t">Tailwind v4 + capa<br>propia de componentes</td>
+            <td>Sin kit de UI pesado (MUI, AntD): un POS táctil necesita botones de 64 px y densidad propia; adaptar un kit genérico cuesta más que construir 15 componentes a medida.</td>
+          </tr>
+          <tr>
+            <td class="col-t">API</td>
+            <td class="col-t">Fastify 5 + Zod</td>
+            <td>Sobre Express: validación por esquema integrada, mejor tipado y ~3× más rendimiento. Lo decisivo es que <strong>el mismo esquema Zod</strong> valida en el servidor, tipa el cliente y valida el formulario en pantalla — una sola definición para escritorio, servidor y móvil.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Tiempo real</td>
+            <td class="col-t">Socket.IO 4</td>
+            <td>Confirmo tu sugerencia §32. Reconexión automática y salas por sucursal/estación, que es exactamente lo que necesita el KDS.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Base de datos</td>
+            <td class="col-t">SQLite (WAL) vía<br>better‑sqlite3</td>
+            <td>Para un POS de un local es <em>más confiable</em> que PostgreSQL: sin servicio que arrancar, sin puerto, sin usuario, sin fallo de conexión a media venta. Escrituras síncronas y transaccionales, respaldo = copiar un archivo. PostgreSQL entra cuando exista la nube.</td>
+          </tr>
+          <tr>
+            <td class="col-t">ORM</td>
+            <td class="col-t">Drizzle ORM +<br>drizzle‑kit</td>
+            <td>Sobre <strong>Prisma</strong>: empaquetar el motor binario de Prisma dentro de un instalador de Electron es un problema conocido y molesto. Drizzle es TypeScript puro, pesa poco, genera SQL predecible y soporta SQLite y PostgreSQL con la misma API. Migraciones versionadas en archivos SQL.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Contraseñas</td>
+            <td class="col-t">Argon2id</td>
+            <td>Ganador del Password Hashing Competition; resistente a GPU, superior a bcrypt. PINs de acceso rápido con el mismo algoritmo y parámetros reducidos, siempre atados a un dispositivo ya autorizado.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Impresión</td>
+            <td class="col-t">ESC/POS propio<br>(<code>packages/printing</code>)</td>
+            <td>Un generador de documento de ticket + tres controladores intercambiables (red, serie, cola de Windows). Detalle completo en §10.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Pruebas</td>
+            <td class="col-t">Vitest + Supertest<br>+ Playwright</td>
+            <td>Vitest para dominio (rápido), Fastify <code>inject</code> para integración de API contra SQLite temporal, Playwright para el flujo E2E completo sobre la app Electron empaquetada.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Monorepo</td>
+            <td class="col-t">pnpm workspaces +<br>Turborepo</td>
+            <td>Permite compartir tipos y dominio entre escritorio, servidor y móvil sin publicar paquetes. Turborepo cachea builds y tests.</td>
+          </tr>
+          <tr>
+            <td class="col-t">Móvil (Fase 4)</td>
+            <td class="col-t">React Native + Expo</td>
+            <td>Confirmo tu sugerencia §31. Reutiliza los esquemas Zod y el cliente de API de <code>packages/shared</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="decision is-warn">
+      <span class="chip is-warn">Costo honesto de esta decisión</span>
+      <p>Drizzle define el esquema por dialecto: <code>sqliteTable(...)</code> y <code>pgTable(...)</code> son declaraciones distintas. Migrar a PostgreSQL en el futuro implicará <strong>traducir el archivo de esquema</strong> — trabajo mecánico de un día, no una reescritura — <em>siempre que</em> ningún SQL específico de dialecto se filtre a los servicios. Por eso todo acceso a datos pasa por una capa de repositorios. Lo digo por adelantado para que no sea una sorpresa.</p>
+    </div>
+  </section>
+
+  <!-- ============ 03 ============ -->
+  <section id="s3">
+    <div class="sec-head">
+      <p class="sec-num">03 — Diagrama de componentes</p>
+      <h2>Cómo se conectan las piezas</h2>
+    </div>
+
+    <div class="scroll">
+<pre class="mermaid">
+graph TB
+  subgraph PC["PC SERVIDOR DE SUCURSAL (Windows)"]
+    subgraph EL["Aplicación Electron"]
+      MAIN["Proceso principal<br/>ciclo de vida · impresión · respaldos"]
+      PRE["Preload<br/>contextBridge · IPC filtrado"]
+      REN["Renderer · React<br/>POS · Admin · KDS"]
+    end
+    SRV["Servidor TacoOS<br/>Fastify + Socket.IO<br/>puerto 4100"]
+    DB[("SQLite WAL<br/>tacoos.db")]
+    PRN["Impresora térmica<br/>ESC/POS"]
+  end
+
+  subgraph LAN["Red WiFi del local"]
+    POS2["Caja 2<br/>TacoOS (modo cliente)"]
+    KDS["Pantalla de cocina<br/>TacoOS (modo KDS)"]
+    MOB["Teléfono del mesero<br/>App Expo"]
+  end
+
+  CLOUD["Nube · Fase 5<br/>PostgreSQL multi-sucursal"]
+  PAC["PAC autorizado<br/>timbrado CFDI 4.0"]
+
+  REN -->|"HTTP + WebSocket"| SRV
+  REN -->|"IPC: imprimir, respaldar"| PRE
+  PRE --> MAIN
+  MAIN --> PRN
+  SRV --> DB
+  POS2 -->|"HTTP + WS"| SRV
+  KDS -->|"WebSocket"| SRV
+  MOB -->|"HTTPS + WS"| SRV
+  SRV -.->|"timbrado asíncrono"| PAC
+  SRV -.->|"sincronización futura"| CLOUD
+</pre>
+    </div>
+
+    <p>Tres reglas que el diagrama codifica:</p>
+    <ul>
+      <li><strong>El renderer nunca toca la base de datos.</strong> Ni por IPC ni por Node. Solo habla HTTP con el servidor, exactamente igual que el teléfono. Esto hace que un bug de la interfaz no pueda corromper datos.</li>
+      <li><strong>El IPC de Electron se reserva a lo que es físicamente local:</strong> imprimir, abrir el cajón de dinero, elegir carpeta de respaldo, actualizar la app. Nada de negocio.</li>
+      <li><strong>Cocina y móvil son clientes de primera clase</strong>, no añadidos. Reciben los mismos eventos de Socket.IO desde el minuto uno.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 04 ============ -->
+  <section id="s4">
+    <div class="sec-head">
+      <p class="sec-num">04 — Modelo de base de datos</p>
+      <h2>48 tablas, agrupadas por dominio</h2>
+    </div>
+
+    <p>Convenciones aplicadas a todas: PK <code>id TEXT</code> UUIDv7; <code>org_id</code> y <code>branch_id</code> donde aplique; <code>created_at</code> / <code>updated_at</code> en epoch de milisegundos UTC; <code>deleted_at</code> nulo para baja lógica; dinero en <code>*_cents INTEGER</code>; cantidades de ingrediente en <code>*_milli INTEGER</code> (milésimas de la unidad base); tasas de impuesto y merma en puntos base (<code>1600</code> = 16 %).</p>
+
+    <h3>Identidad, organización y acceso</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">organizations</td><td>name, legal_name, rfc</td><td>Raíz multi‑tenant. Hoy: un registro.</td></tr>
+          <tr><td class="col-t">branches</td><td>org_id, name, address, phone, timezone, <strong>business_day_cutoff_min</strong>, active</td><td>El corte de día (p. ej. 300 = 5:00 AM) resuelve el problema del cierre de madrugada.</td></tr>
+          <tr><td class="col-t">users</td><td>org_id, username, password_hash, pin_hash, full_name, role_id, employee_id, must_change_password, failed_attempts, locked_until, active</td><td><code>UNIQUE(org_id, username)</code>. Bloqueo tras N intentos.</td></tr>
+          <tr><td class="col-t">roles</td><td>org_id, key, name, is_system</td><td><code>admin</code> y <code>trabajador</code> de sistema; roles propios permitidos.</td></tr>
+          <tr><td class="col-t">permissions</td><td>key PK, module, description</td><td>Catálogo semilla: <code>products.create</code>, <code>sales.discount</code>, <code>cash.close</code>…</td></tr>
+          <tr><td class="col-t">role_permissions</td><td>role_id, permission_key</td><td>PK compuesta.</td></tr>
+          <tr><td class="col-t">user_permissions</td><td>user_id, permission_key, effect</td><td>Excepción puntual por usuario: <code>allow</code> o <code>deny</code>. <code>deny</code> siempre gana.</td></tr>
+          <tr><td class="col-t">devices</td><td>branch_id, name, kind, token_hash, approved_at, last_seen_at</td><td>Un teléfono debe ser aprobado por un admin antes de operar.</td></tr>
+          <tr><td class="col-t">refresh_tokens</td><td>user_id, device_id, token_hash, expires_at, revoked_at</td><td>Rotativos y revocables. Nunca en claro.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Catálogo de venta</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">categories</td><td>branch_id, name, color, sort_order, active, deleted_at</td><td>Color para reconocimiento visual rápido en el POS.</td></tr>
+          <tr><td class="col-t">products</td><td>category_id, sku, name, description, image_path, <strong>price_cents</strong>, cost_cents, tax_rate_bp, tax_included, available, sort_order, clave_prod_serv, clave_unidad, active, deleted_at</td><td><code>cost_cents</code> es caché calculada desde la receta. Claves SAT aquí para no bloquear la facturación después.</td></tr>
+          <tr><td class="col-t">modifier_groups</td><td>branch_id, name, min_select, max_select, required</td><td>Reutilizables: «Extras de taco» sirve para todos los tacos.</td></tr>
+          <tr><td class="col-t">modifiers</td><td>group_id, name, price_delta_cents, kind, ingredient_id, qty_milli</td><td><code>kind</code>: <code>addition</code> (+queso $10) o <code>removal</code> (sin cebolla, $0). Si trae ingrediente, afecta inventario.</td></tr>
+          <tr><td class="col-t">product_modifier_groups</td><td>product_id, group_id, sort_order</td><td>Enlace N:N.</td></tr>
+          <tr><td class="col-t">price_history</td><td>product_id, old_price_cents, new_price_cents, user_id, reason, changed_at</td><td>Cumple §35 sin depender de parsear la auditoría.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Inventario, recetas y compras</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">ingredients</td><td>branch_id, name, base_unit, stock_milli, min_stock_milli, max_stock_milli, avg_cost_cents_per_base, active</td><td><code>base_unit</code>: <code>g</code>, <code>ml</code> o <code>pza</code>. Kg y L son presentación, no almacenamiento. Costo promedio ponderado.</td></tr>
+          <tr><td class="col-t">recipes</td><td>product_id, version, active</td><td>Versionada: cambiar la receta no altera el costo de ventas pasadas.</td></tr>
+          <tr><td class="col-t">recipe_items</td><td>recipe_id, ingredient_id, qty_milli, waste_bp</td><td><code>waste_bp</code> modela la merma esperada del corte.</td></tr>
+          <tr><td class="col-t">inventory_movements</td><td>ingredient_id, type, <strong>qty_milli con signo</strong>, unit_cost_cents, ref_type, ref_id, user_id, note</td><td><strong>Fuente de verdad, solo inserción.</strong> Tipos: compra, venta, ajuste, merma, cortesía, conteo. <code>ingredients.stock_milli</code> es caché reconstruible.</td></tr>
+          <tr><td class="col-t">suppliers</td><td>branch_id, name, contact, phone, rfc, active</td><td>—</td></tr>
+          <tr><td class="col-t">supplier_ingredients</td><td>supplier_id, ingredient_id, last_price_cents, sku</td><td>Historial de precio por proveedor.</td></tr>
+          <tr><td class="col-t">purchases / purchase_items</td><td>supplier_id, folio, date, totales / ingredient_id, qty_milli, unit_cost_cents</td><td>Confirmar una compra genera movimientos de entrada y recalcula el costo promedio.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Venta, mesas, pagos y caja</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">tables</td><td>branch_id, name, zone, seats, status, current_order_id</td><td>Estados: libre, ocupada, reservada, por_pagar.</td></tr>
+          <tr><td class="col-t">orders</td><td>branch_id, <strong>folio</strong>, channel, table_id, customer_id, parent_order_id, status, kitchen_status, subtotal_cents, discount_cents, tax_cents, tip_cents, total_cents, opened_by, closed_by, cash_session_id, <strong>business_day</strong>, cancel_reason, cancel_authorized_by, rev</td><td><code>parent_order_id</code> resuelve la división de cuenta. <code>rev</code> da bloqueo optimista contra ediciones simultáneas desde caja y teléfono.</td></tr>
+          <tr><td class="col-t">order_items</td><td>order_id, product_id, <strong>name_snapshot</strong>, qty, unit_price_cents, <strong>unit_cost_snapshot</strong>, discount_cents, tax_cents, line_total_cents, note, kitchen_status, sent_at, created_by, voided_by, void_reason</td><td>Las instantáneas de nombre, precio y costo hacen que un ticket de hace un año se reimprima idéntico aunque el producto haya cambiado.</td></tr>
+          <tr><td class="col-t">order_item_modifiers</td><td>order_item_id, modifier_id, name_snapshot, price_delta_cents, qty</td><td>Los «sin cebolla» viajan al KDS y a la app móvil.</td></tr>
+          <tr><td class="col-t">order_discounts</td><td>order_id, order_item_id, kind, value, amount_cents, reason, <strong>authorized_by</strong></td><td>Todo descuento nombra a quien lo autorizó.</td></tr>
+          <tr><td class="col-t">payments</td><td>order_id, method, amount_cents, tendered_cents, change_cents, reference, card_brand, <strong>card_last4</strong>, terminal_ref, status, user_id, cash_session_id</td><td>Varias filas por orden = pago mixto. <strong>Solo los 4 últimos dígitos, jamás PAN ni CVV</strong> (§11).</td></tr>
+          <tr><td class="col-t">cash_sessions</td><td>branch_id, device_id, opened_by, opening_float_cents, closed_by, expected_cash_cents, counted_cash_cents, <strong>difference_cents</strong>, expected_card_cents, expected_transfer_cents, status</td><td>El turno de caja, con responsable de apertura y de cierre.</td></tr>
+          <tr><td class="col-t">cash_movements</td><td>cash_session_id, type, amount_cents, concept, category, user_id, authorized_by</td><td>Tipos: fondo, entrada, retiro, gasto, propina.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Clientes y fidelización</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">customers</td><td>org_id, name, phone, email, birthday, points_balance, total_spent_cents, visits, active</td><td>Todo opcional: se puede vender sin cliente (§16).</td></tr>
+          <tr><td class="col-t">customer_tax_profiles</td><td>customer_id, rfc, legal_name, regimen_fiscal, zip, email_fiscal, default_uso_cfdi, is_default</td><td>Tabla aparte: un cliente puede facturar a varios RFC.</td></tr>
+          <tr><td class="col-t">loyalty_config</td><td>branch_id, cents_per_point, point_value_cents, min_redeem, expiry_days</td><td>La equivalencia la configura el administrador (§17).</td></tr>
+          <tr><td class="col-t">loyalty_transactions</td><td>customer_id, order_id, type, <strong>points con signo</strong>, balance_after, user_id</td><td>Libro mayor. <code>points_balance</code> es caché.</td></tr>
+          <tr><td class="col-t">rewards / reward_redemptions</td><td>name, points_cost, kind, product_id / customer_id, order_id, points_spent</td><td>Canje de 500 puntos por 3 tacos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Empleados, nómina y préstamos</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">employees</td><td>org_id, branch_id, code, full_name, phone, position, hire_date, termination_date, salary_cents, pay_period, user_id, status, deleted_at</td><td><code>user_id</code> opcional: no todo empleado usa el sistema.</td></tr>
+          <tr><td class="col-t">attendance</td><td>employee_id, check_in, check_out, minutes_worked, source</td><td>Alimenta horas extra. Fase 3.</td></tr>
+          <tr><td class="col-t">payroll_periods</td><td>branch_id, period_type, start_date, end_date, status, total_cents, closed_at</td><td>Estados: abierto, calculado, pagado.</td></tr>
+          <tr><td class="col-t">payroll_entries</td><td>period_id, employee_id, base_salary_cents, overtime_hours, overtime_cents, bonus_cents, deductions_cents, <strong>loan_deduction_cents</strong>, advances_cents, net_cents</td><td>Los conceptos son <em>configurables</em>: no se codifica ninguna legislación laboral (§23).</td></tr>
+          <tr><td class="col-t">payroll_payments</td><td>entry_id, amount_cents, method, paid_at, paid_by, cash_movement_id</td><td>Pagar en efectivo genera automáticamente el retiro de caja.</td></tr>
+          <tr><td class="col-t">employee_loans</td><td>employee_id, principal_cents, balance_cents, installment_cents, frequency, reason, start_date, status, created_by</td><td>—</td></tr>
+          <tr><td class="col-t">loan_payments</td><td>loan_id, amount_cents, source, payroll_entry_id, cash_movement_id, balance_after_cents</td><td>El abono desde nómina enlaza ambos módulos sin duplicar dinero.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Facturación fiscal</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">tax_config</td><td>branch_id, rfc, legal_name, regimen_fiscal, zip, csd_cer_path, csd_key_path, <strong>csd_password_enc</strong>, pac_provider, <strong>pac_credentials_enc</strong>, serie, folio_next, environment</td><td>Secretos cifrados en reposo con clave derivada de una frase del administrador. Nunca en claro, nunca en el respaldo sin cifrar.</td></tr>
+          <tr><td class="col-t">invoices</td><td>order_id, <strong>kind</strong>, uuid, serie, folio, receptor_rfc, receptor_name, receptor_regimen, receptor_zip, uso_cfdi, forma_pago, metodo_pago, totales, status, pac_provider, pac_response_json, xml_path, pdf_path, stamped_at, cancelled_at, substitution_uuid</td><td><code>kind</code>: <code>ingreso</code>, <code>egreso</code> o <code>global</code>. Estados: borrador, timbrada, cancelada, error.</td></tr>
+          <tr><td class="col-t">invoice_items</td><td>invoice_id, order_item_id, clave_prod_serv, clave_unidad, description, qty, unit_price_cents, tax_base_cents, tax_rate_bp, tax_cents, objeto_imp</td><td>—</td></tr>
+          <tr><td class="col-t">invoice_global_orders</td><td>invoice_id, order_id</td><td>Relaciona las N ventas de mostrador incluidas en una factura global.</td></tr>
+          <tr><td class="col-t">sat_catalogs</td><td>catalog, code, description, extra_json</td><td>Tabla genérica para c_UsoCFDI, c_RegimenFiscal, c_FormaPago, c_ClaveProdServ, c_ClaveUnidad. Se siembra el subconjunto relevante y se puede actualizar sin migración.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Sistema</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">settings</td><td>scope, scope_id, key, value_json, updated_by</td><td>Ámbitos org / sucursal / dispositivo / usuario, con precedencia en ese orden.</td></tr>
+          <tr><td class="col-t">audit_logs</td><td>user_id, action, entity, entity_id, <strong>before_json</strong>, after_json, device_id, ip, severity</td><td>Solo inserción. Alimenta la pantalla de §35 tal cual la describes.</td></tr>
+          <tr><td class="col-t">printers</td><td>branch_id, device_id, name, driver, target, paper_width, role, chars_per_line, cut, drawer_pulse, is_default</td><td><code>role</code>: ticket, comanda de cocina, corte de caja.</td></tr>
+          <tr><td class="col-t">print_jobs</td><td>printer_id, kind, payload_json, status, attempts, error, printed_at</td><td>Cola persistente: si la impresora está apagada, el ticket no se pierde.</td></tr>
+          <tr><td class="col-t">backups</td><td>path, size_bytes, kind, checksum, created_by, restored_at</td><td>—</td></tr>
+          <tr><td class="col-t">sync_outbox</td><td>entity, entity_id, op, payload_json, sent_at, attempts</td><td>Vacía hoy; habilita la sincronización con la nube sin migrar nada (Fase 5).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Índices críticos</h4>
+    <ul>
+      <li><code>orders(branch_id, business_day, status)</code> — todos los reportes y el corte de caja.</li>
+      <li><code>orders(branch_id, kitchen_status)</code> — la consulta que el KDS repite todo el día.</li>
+      <li><code>order_items(order_id)</code> y <code>order_items(product_id, created_at)</code> — ticket y análisis por producto.</li>
+      <li><code>inventory_movements(ingredient_id, created_at)</code> — reconstrucción de existencias y kardex.</li>
+      <li><code>audit_logs(created_at)</code>, <code>payments(cash_session_id)</code>, <code>UNIQUE(branch_id, folio)</code> en <code>orders</code>.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 05 ============ -->
+  <section id="s5">
+    <div class="sec-head">
+      <p class="sec-num">05 — Lista de módulos</p>
+      <h2>Veinte módulos, tres superficies</h2>
+    </div>
+    <p>Cada módulo es una carpeta vertical: rutas, servicio, permisos, esquemas y pruebas juntos. Se puede trabajar en uno sin abrir los demás.</p>
+
+    <div class="grid-3">
+      <div class="panel">
+        <h4>Superficie POS · velocidad</h4>
+        <ul>
+          <li>Venta rápida</li>
+          <li>Modo Taquero (§29)</li>
+          <li>Mesas</li>
+          <li>Órdenes pendientes</li>
+          <li>Cobro y cambio</li>
+          <li>Caja y cortes</li>
+          <li>Impresión de tickets</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Superficie Admin · análisis</h4>
+        <ul>
+          <li>Panel general</li>
+          <li>Productos y categorías</li>
+          <li>Inventario y recetas</li>
+          <li>Proveedores y compras</li>
+          <li>Empleados</li>
+          <li>Nómina y préstamos</li>
+          <li>Clientes y fidelización</li>
+          <li>Facturación</li>
+          <li>Reportes</li>
+          <li>Análisis y predicción</li>
+          <li>Auditoría</li>
+          <li>Respaldos</li>
+          <li>Configuración</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Superficie Cocina · órdenes</h4>
+        <ul>
+          <li>KDS a pantalla completa</li>
+          <li>Filtros por estado</li>
+          <li>Cronómetro por orden</li>
+          <li>Comandas impresas (opcional)</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>Las tres superficies son la misma aplicación con distinta ruta raíz y distinto <em>chrome</em>: el POS es oscuro, denso y de botón grande; Admin es claro y tabular; el KDS es texto enorme legible a tres metros. No se comparte layout, a propósito (§39).</p>
+  </section>
+
+  <!-- ============ 06 ============ -->
+  <section id="s6">
+    <div class="sec-head">
+      <p class="sec-num">06 — Estructura de carpetas</p>
+      <h2>Monorepo</h2>
+    </div>
+
+    <pre>tacoos/
+├── apps/
+│   ├── desktop/                 # Electron + React (el ejecutable)
+│   │   ├── electron/
+│   │   │   ├── main.ts          # ventana, ciclo de vida, arranque del servidor
+│   │   │   ├── preload.ts       # contextBridge: API mínima y explícita
+│   │   │   ├── server-host.ts   # lanza apps/server como proceso hijo
+│   │   │   ├── printing.ts      # puente IPC → packages/printing
+│   │   │   └── backup.ts        # respaldo/restauración de tacoos.db
+│   │   ├── src/
+│   │   │   ├── app/             # router, providers, guardas de permiso
+│   │   │   ├── surfaces/
+│   │   │   │   ├── pos/         # venta, taquero, mesas, cobro
+│   │   │   │   ├── admin/       # 13 módulos administrativos
+│   │   │   │   └── kitchen/     # KDS
+│   │   │   ├── components/      # botón táctil, teclado numérico, tabla…
+│   │   │   ├── hooks/
+│   │   │   ├── lib/             # cliente de API, socket, formateo
+│   │   │   └── styles/
+│   │   ├── electron-builder.yml
+│   │   └── vite.config.ts
+│   │
+│   ├── server/                  # Fastify + Socket.IO (el cerebro)
+│   │   ├── src/
+│   │   │   ├── modules/         # una carpeta por módulo de negocio
+│   │   │   │   └── orders/      # routes · service · repo · schema · tests
+│   │   │   ├── middleware/      # auth, rbac, rate-limit, auditoría, errores
+│   │   │   ├── realtime/        # salas y eventos de Socket.IO
+│   │   │   ├── jobs/            # respaldo automático, timbrado, alertas
+│   │   │   └── server.ts
+│   │   └── tests/
+│   │
+│   └── mobile/                  # Expo (Fase 4)
+│       ├── screens/  components/  services/  navigation/
+│
+├── packages/
+│   ├── core/                    # DOMINIO PURO, sin BD ni red
+│   │   ├── money.ts             # Money(centavos): sumar, repartir, redondear
+│   │   ├── pricing.ts           # totales, extras, descuentos, IVA
+│   │   ├── inventory.ts         # consumo de receta, costo promedio
+│   │   ├── loyalty.ts  payroll.ts  loans.ts  analytics.ts
+│   │   └── *.test.ts
+│   ├── db/                      # Drizzle: esquema, migraciones, semilla
+│   │   ├── schema/  migrations/  seed/  client.ts
+│   ├── shared/                  # contrato común a las tres apps
+│   │   ├── schemas/             # Zod: fuente única de tipos y validación
+│   │   ├── permissions.ts       # catálogo de permisos
+│   │   ├── events.ts            # nombres y cargas de eventos WebSocket
+│   │   └── constants.ts
+│   ├── printing/                # ESC/POS
+│   │   ├── document.ts          # TicketDocument (representación abstracta)
+│   │   ├── renderers/           # escpos.ts · pdf.ts · preview.ts
+│   │   ├── drivers/             # network.ts · serial.ts · windows-raw.ts
+│   │   └── templates/           # ticket · comanda · corte
+│   └── invoicing/               # CFDI 4.0
+│       ├── provider.ts          # interfaz InvoicingProvider
+│       ├── providers/           # mock.ts · facturama.ts · finkok.ts
+│       ├── cfdi-builder.ts      # Venta → borrador de CFDI
+│       └── catalogs/            # subconjunto de catálogos del SAT
+│
+├── docs/                        # los 10 documentos de §52
+├── e2e/                         # Playwright sobre la app empaquetada
+├── turbo.json   pnpm-workspace.yaml   package.json
+└── README.md</pre>
+  </section>
+
+  <!-- ============ 07 ============ -->
+  <section id="s7">
+    <div class="sec-head">
+      <p class="sec-num">07 — Diseño de API</p>
+      <h2>REST versionado + eventos</h2>
+    </div>
+
+    <p>Base <code>/api/v1</code>. JSON en ambos sentidos. Autenticación por <code>Authorization: Bearer</code>. Errores con forma única:</p>
+
+    <pre>{
+  "error": {
+    "code": "INSUFFICIENT_STOCK",
+    "message": "No hay suficiente Carne Pastor para completar la orden.",
+    "details": { "ingredientId": "0192...", "required": 350, "available": 120 }
+  }
+}</pre>
+
+    <p>El <code>message</code> siempre viene en español y listo para mostrar al usuario (§43). El <code>code</code> es para el cliente. Nunca se devuelve una traza ni un mensaje de SQL.</p>
+
+    <div class="scroll">
+      <table>
+        <caption>Endpoints principales</caption>
+        <thead><tr><th>Método y ruta</th><th>Permiso</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">POST /auth/login</td><td>—</td><td>Usuario + contraseña → access (15 min) y refresh (30 d).</td></tr>
+          <tr><td class="col-t">POST /auth/pin</td><td>dispositivo</td><td>Cambio rápido de turno por PIN en terminal ya autorizada.</td></tr>
+          <tr><td class="col-t">POST /auth/authorize</td><td>—</td><td><strong>Autorización supervisora</strong>: valida el PIN de alguien con el permiso pedido y devuelve un vale de un solo uso.</td></tr>
+          <tr><td class="col-t">POST /auth/refresh · /logout</td><td>—</td><td>Rotación y revocación de refresh.</td></tr>
+          <tr><td class="col-t">GET /catalog/bootstrap</td><td>pos.use</td><td>Categorías, productos, modificadores y config en <em>una</em> llamada. El POS la cachea y arranca instantáneo.</td></tr>
+          <tr><td class="col-t">GET/POST/PATCH /products</td><td>products.*</td><td><code>DELETE</code> desactiva, no borra.</td></tr>
+          <tr><td class="col-t">POST /orders</td><td>orders.create</td><td>Crea orden abierta. Acepta <code>Idempotency-Key</code>.</td></tr>
+          <tr><td class="col-t">PATCH /orders/:id/items</td><td>orders.edit</td><td>Alta, baja y cambio de partidas. Requiere <code>rev</code> actual (bloqueo optimista).</td></tr>
+          <tr><td class="col-t">POST /orders/:id/send-kitchen</td><td>orders.create</td><td>Marca partidas como enviadas y emite <code>order.sent</code>.</td></tr>
+          <tr><td class="col-t">POST /orders/:id/discounts</td><td>sales.discount</td><td>Exige vale de autorización si el usuario no tiene el permiso.</td></tr>
+          <tr><td class="col-t">POST /orders/:id/payments</td><td>orders.pay</td><td><strong>Transaccional:</strong> registra pago(s), cierra la orden, descuenta inventario, acumula puntos, encola el ticket. <code>Idempotency-Key</code> obligatorio.</td></tr>
+          <tr><td class="col-t">POST /orders/:id/split · /merge</td><td>orders.edit</td><td>División y unión de cuentas.</td></tr>
+          <tr><td class="col-t">POST /orders/:id/cancel</td><td>orders.cancel</td><td>Motivo obligatorio + autorización. Revierte inventario con movimientos nuevos.</td></tr>
+          <tr><td class="col-t">GET /kitchen/orders</td><td>kitchen.view</td><td>Cola del KDS. <code>PATCH /kitchen/items/:id</code> cambia estado.</td></tr>
+          <tr><td class="col-t">GET/POST /tables</td><td>tables.*</td><td>Mapa y asignación de órdenes.</td></tr>
+          <tr><td class="col-t">POST /cash/sessions/open · close</td><td>cash.open / cash.close</td><td>Cierre compara esperado contra contado y fija la diferencia.</td></tr>
+          <tr><td class="col-t">POST /cash/movements</td><td>cash.movement</td><td>Entradas, retiros, gastos, propinas.</td></tr>
+          <tr><td class="col-t">/inventory · /ingredients · /recipes · /suppliers · /purchases</td><td>inventory.*</td><td>CRUD, ajustes, conteo físico y kardex.</td></tr>
+          <tr><td class="col-t">/customers · /loyalty</td><td>customers.*</td><td>Alta, historial, puntos, canjes.</td></tr>
+          <tr><td class="col-t">/employees · /payroll · /loans</td><td>hr.*</td><td>Invisibles para el rol trabajador.</td></tr>
+          <tr><td class="col-t">POST /invoices · /invoices/global</td><td>invoicing.issue</td><td>Timbrado individual y factura global. Detalle en §11.</td></tr>
+          <tr><td class="col-t">GET /reports/:kind</td><td>reports.view</td><td><code>?from&amp;to&amp;format=json|csv|pdf</code>.</td></tr>
+          <tr><td class="col-t">GET /dashboard/summary</td><td>reports.view</td><td>Todas las tarjetas de §4 en una llamada, con comparativo del periodo anterior.</td></tr>
+          <tr><td class="col-t">GET /insights · /forecast</td><td>reports.view</td><td>Reglas de §26 y §27. Devuelve <code>{ status: "insufficient_data" }</code> cuando no alcanza el historial.</td></tr>
+          <tr><td class="col-t">GET /audit</td><td>audit.view</td><td>Filtrable por usuario, acción y fecha.</td></tr>
+          <tr><td class="col-t">POST /backups · /backups/:id/restore</td><td>system.backup</td><td>La restauración exige confirmación escrita y respalda antes de restaurar.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Eventos WebSocket</h4>
+    <p>Salas: <code>branch:{id}</code>, <code>kds:{branchId}</code>, <code>pos:{branchId}</code>. Emisiones: <code>order.created</code>, <code>order.updated</code>, <code>order.sent</code>, <code>order.paid</code>, <code>order.cancelled</code>, <code>kitchen.item.status</code>, <code>table.updated</code>, <code>inventory.low</code>, <code>cash.session.closed</code>, <code>print.requested</code>. Los nombres y las cargas se definen una sola vez en <code>packages/shared/events.ts</code>.</p>
+
+    <div class="decision">
+      <span class="chip">Detalle que evita un desastre</span>
+      <p><strong>Claves de idempotencia en el cobro.</strong> Si la red parpadea justo al cobrar y el cajero vuelve a pulsar, sin esto se cobra dos veces. El servidor guarda la clave con su resultado y devuelve la misma respuesta ante un reintento. Es de las pocas cosas imposibles de añadir después sin dolor.</p>
+    </div>
+  </section>
+
+  <!-- ============ 08 ============ -->
+  <section id="s8">
+    <div class="sec-head">
+      <p class="sec-num">08 — Flujo Desktop → API → Base de datos</p>
+      <h2>Anatomía de un cobro</h2>
+    </div>
+
+    <div class="scroll">
+<pre class="mermaid">
+sequenceDiagram
+  participant C as Cajero (React)
+  participant S as Servidor Fastify
+  participant D as SQLite
+  participant M as Electron (main)
+  participant P as Impresora
+
+  C->>S: POST /orders/:id/payments<br/>(Idempotency-Key, efectivo $200)
+  S->>S: verificar JWT + permiso orders.pay
+  S->>S: validar con Zod · recalcular total en el servidor
+  Note over S,D: UNA transacción
+  S->>D: insertar payments
+  S->>D: orders → status=pagada, business_day
+  S->>D: inventory_movements (receta × cantidad)
+  S->>D: loyalty_transactions (si hay cliente)
+  S->>D: audit_logs
+  S->>D: print_jobs (ticket pendiente)
+  D-->>S: commit
+  S-->>C: 200 {orden, cambio: $56}
+  S-->>C: WS order.paid · print.requested
+  C->>M: IPC imprimirTicket(payload)
+  M->>P: bytes ESC/POS + corte + pulso de cajón
+  M-->>S: PATCH print_jobs/:id → impreso
+</pre>
+    </div>
+
+    <p>Tres decisiones incrustadas en este flujo:</p>
+    <ul>
+      <li><strong>El total lo recalcula el servidor</strong>, siempre, desde precios de base de datos. Lo que el cliente envía es intención, no aritmética. Si difiere, se rechaza.</li>
+      <li><strong>Todo o nada.</strong> Pago, inventario, puntos y auditoría comparten transacción. Es imposible que quede una venta cobrada sin descontar carne.</li>
+      <li><strong>Imprimir no bloquea el cobro.</strong> El ticket es una cola persistente; si la impresora está apagada, la venta ya está guardada y el ticket se reimprime con un botón.</li>
+    </ul>
+
+    <h4>Velocidad — el requisito §50</h4>
+    <ul>
+      <li>Catálogo precargado en memoria del renderer al iniciar sesión: pulsar «Pastor» no hace red.</li>
+      <li>El carrito vive en Zustand; el servidor solo se toca al enviar a cocina y al cobrar.</li>
+      <li>Objetivo medible: <strong>&lt; 50 ms</strong> de pulsación a carrito actualizado, <strong>&lt; 300 ms</strong> de «Cobrar» a ticket impreso. Se verifica en la prueba E2E.</li>
+      <li>Teclado completo: <code>F1…F8</code> categorías, dígitos para cantidad, <code>Enter</code> cobra, <code>Esc</code> cancela. Los taqueros teclean más rápido de lo que tocan.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 09 ============ -->
+  <section id="s9">
+    <div class="sec-head">
+      <p class="sec-num">09 — Flujo Mobile → API → Base de datos</p>
+      <h2>El mesero en la mesa 7</h2>
+    </div>
+
+    <div class="scroll">
+<pre class="mermaid">
+sequenceDiagram
+  participant T as Teléfono (Expo)
+  participant S as Servidor de sucursal
+  participant D as SQLite
+  participant K as Pantalla de cocina
+  participant C as Caja
+
+  Note over T,S: Alta única: el admin escanea un QR<br/>con la URL del servidor y aprueba el dispositivo
+  T->>S: POST /auth/login (mesero)
+  S-->>T: access + refresh + permisos
+  T->>S: GET /catalog/bootstrap
+  T->>T: caché local; funciona aunque el WiFi parpadee
+  T->>S: POST /orders {mesa 7, canal: movil}
+  T->>S: PATCH /orders/:id/items (2 Pastor sin cebolla, 1 Coca)
+  T->>S: POST /orders/:id/send-kitchen
+  S->>D: transacción · orders + order_items
+  S-->>K: WS order.sent
+  S-->>C: WS order.created
+  K-->>K: aparece la comanda con la nota
+  C-->>C: la mesa 7 pasa a "ocupada"
+  Note over T,C: El cobro ocurre en caja.<br/>El teléfono no cobra ni imprime en la Fase 4.
+</pre>
+    </div>
+
+    <ul>
+      <li><strong>El móvil no accede jamás a la base de datos.</strong> Habla el mismo REST que el escritorio, con el mismo JWT y el mismo RBAC. Cero endpoints exclusivos, cero lógica duplicada.</li>
+      <li><strong>Descubrimiento del servidor:</strong> el admin muestra un QR desde Configuración con <code>http://192.168.x.x:4100</code> y el token de alta del dispositivo. El mesero escanea una vez. Se descarta mDNS por su fragilidad en routers domésticos.</li>
+      <li><strong>Alcance deliberadamente pequeño:</strong> ver mesas, armar orden, extras, notas, enviar, consultar estado. Cobrar desde el teléfono implica manejar efectivo y arqueo distribuido — se evalúa después, no en la primera versión.</li>
+      <li><strong>Si la sucursal está en la nube</strong>, el teléfono apunta a la URL pública en vez de la IP local. Ni una línea de código cambia.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section id="s10">
+    <div class="sec-head">
+      <p class="sec-num">10 — Sistema de impresión</p>
+      <h2>Un documento, tres controladores</h2>
+    </div>
+
+    <p>El error habitual es escribir bytes ESC/POS a mano por todo el código. Aquí hay una capa intermedia: las plantillas producen un <strong>TicketDocument</strong> — una lista de líneas con alineación, tamaño y estilo — y cada controlador lo renderiza a su medio. Cambiar de 80 mm a 58 mm es cambiar un número, no reescribir la plantilla.</p>
+
+    <pre>type TicketNode =
+  | { t: "text"; value: string; align?: "l"|"c"|"r"; bold?: boolean; size?: 1|2 }
+  | { t: "row"; left: string; right: string }       // ajusta al ancho del papel
+  | { t: "rule"; char?: string }
+  | { t: "qr"; value: string }
+  | { t: "image"; path: string }                     // logo del negocio
+  | { t: "feed"; lines: number }
+  | { t: "cut" }
+  | { t: "drawer" };                                 // pulso al cajón de dinero</pre>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h4>Controladores</h4>
+        <ul>
+          <li><strong>Cola de Windows (RAW)</strong> — el que se prueba primero, para la TM‑T20 por USB con el driver de Epson instalado. Envía los bytes ESC/POS crudos a la cola sin dejar que el driver los reinterprete como gráficos.</li>
+          <li><strong>Red (TCP 9100)</strong> — el más confiable si tu equipo resulta ser Ethernet: sin drivers, sin USB flojo, y el servidor puede imprimir comandas de cocina directamente.</li>
+          <li><strong>Serie</strong> — <code>COMx</code> vía <code>serialport</code>, para la variante DB‑9.</li>
+          <li><strong>PDF y vista previa</strong> — para desarrollo, pruebas automatizadas y para seguir trabajando cuando la impresora no está conectada.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Configuración → Impresora (§14)</h4>
+        <ul>
+          <li>Detectar impresoras instaladas en Windows y sondear puertos serie.</li>
+          <li>Elegir controlador y destino (IP o <code>COM3</code>).</li>
+          <li>Ancho de papel: 58 mm (32 caracteres) u 80 mm (48 caracteres).</li>
+          <li><strong>Imprimir prueba</strong> — página con todos los estilos y el ancho real.</li>
+          <li>Impresión automática al cobrar: sí / no.</li>
+          <li>Rol de la impresora: ticket, comanda de cocina, corte.</li>
+          <li>Abrir cajón al cobrar en efectivo.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Equipo confirmado: Epson TM‑T20 (M249A)</h3>
+    <p>Es la mejor noticia posible para este módulo. La TM‑T20 es la referencia de facto de ESC/POS: Epson publica su especificación de comandos completa, y todo lo que suele fallar en impresoras clon —el corte, el cajón, los acentos— aquí está documentado. El controlador se calibra contra el comportamiento real de este equipo, no contra un estándar aproximado.</p>
+
+    <div class="scroll">
+      <table>
+        <caption>Parámetros fijados para la TM‑T20</caption>
+        <thead><tr><th>Aspecto</th><th>Valor</th><th>Nota</th></tr></thead>
+        <tbody>
+          <tr><td class="col-t">Ancho de papel</td><td class="col-t">80 mm</td><td>Área imprimible 72 mm.</td></tr>
+          <tr><td class="col-t">Caracteres por línea</td><td class="col-t">42 (Font A)<br>56 (Font B)</td><td>Font A para el ticket; Font B para las notas largas y la comanda de cocina.</td></tr>
+          <tr><td class="col-t">Acentos y ñ</td><td class="col-t">CP858 / CP850</td><td><code>ESC t</code> selecciona la página de códigos. Es el detalle que más tickets arruina: sin fijarlo, «Atendió» sale como «Atendió».</td></tr>
+          <tr><td class="col-t">Corte de papel</td><td class="col-t"><code>GS V 66 0</code></td><td>Corte parcial, el que usa el autocutter de la TM‑T20.</td></tr>
+          <tr><td class="col-t">Cajón de dinero</td><td class="col-t"><code>ESC p 0 25 250</code></td><td>Pulso por el puerto DK. Se dispara solo al cobrar en efectivo, y es configurable.</td></tr>
+          <tr><td class="col-t">Logo del negocio</td><td class="col-t"><code>GS v 0</code> ráster</td><td>Monocromo, máx. 576 px de ancho. Se convierte desde el logo cargado en Configuración.</td></tr>
+          <tr><td class="col-t">Velocidad</td><td class="col-t">~150 mm/s</td><td>Un ticket típico sale en menos de dos segundos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="decision is-warn">
+      <span class="chip is-warn">Un dato pendiente, no bloqueante</span>
+      <p>El código <strong>M249A</strong> identifica una variante de interfaz concreta de la TM‑T20 (la familia se distribuyó en versiones USB, serie y Ethernet según región). Para no adivinar: <strong>revisa la parte trasera del equipo</strong> y dime si el cable que sale es USB cuadrado, un conector serie DB‑9 o un RJ‑45 de red.</p>
+      <p>No frena nada. Los tres controladores se construyen igual y la impresora se elige desde Configuración; lo único que cambia es cuál pruebo primero. Mientras tanto asumo <strong>USB con el driver de Epson instalado en Windows</strong>, que es la configuración más común de este modelo — controlador de cola RAW. Si resulta ser Ethernet, mejor: es el camino más confiable y además permitiría imprimir comandas desde la cocina.</p>
+    </div>
+
+    <p>Salida real de la plantilla a 42 caracteres, con el IVA desglosado que confirmaste en Q1:</p>
+    <div class="recibo">          TAQUERÍA LOS COMPAS
+            Av. Juárez 122
+             Tel. 555-0100
+
+           ORDEN #A-000381
+------------------------------------------
+3x Taco Pastor                      $54.00
+   sin cebolla
+2x Taco Asada                       $40.00
+2x Coca-Cola 600                    $50.00
+------------------------------------------
+SUBTOTAL                           $124.14
+IVA 16%                             $19.86
+TOTAL                              $144.00
+
+PAGO: EFECTIVO
+RECIBIDO                           $200.00
+CAMBIO                              $56.00
+
+Mesa 7    Atendió: Carlos
+18/08/2026 20:43
+
+         ¡GRACIAS POR SU COMPRA!
+           Factura en 72 horas
+              con este folio
+</div>
+  </section>
+
+  <!-- ============ 11 ============ -->
+  <section id="s11">
+    <div class="sec-head">
+      <p class="sec-num">11 — Estrategia de facturación CFDI 4.0</p>
+      <h2>Nada simulado, todo preparado</h2>
+    </div>
+
+    <p>Como pediste en §15 y §49: no se implementa timbrado falso. Se construye la estructura completa — datos, catálogos, estados, XML — y el timbrado real queda tras una interfaz de un solo método.</p>
+
+    <pre>interface InvoicingProvider {
+  stamp(draft: CfdiDraft): Promise&lt;StampedCfdi&gt;;   // → uuid, xml, pdf, cadena SAT
+  cancel(uuid: string, motivo: MotivoCancelacion,
+         folioSustitucion?: string): Promise&lt;CancelResult&gt;;
+  status(uuid: string): Promise&lt;CfdiStatus&gt;;
+  validateRfc?(rfc: string): Promise&lt;RfcValidation&gt;;
+}</pre>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h4>Qué se construye ahora</h4>
+        <ul>
+          <li>Modelo completo de CFDI 4.0: emisor, receptor, conceptos, impuestos, totales.</li>
+          <li>Catálogos SAT sembrados: c_RegimenFiscal, c_UsoCFDI, c_FormaPago, c_MetodoPago, c_ClaveProdServ, c_ClaveUnidad.</li>
+          <li>Generación del XML del comprobante y validación de reglas antes de enviar.</li>
+          <li><code>MockProvider</code> que devuelve UUID marcado como <strong>DEMOSTRACIÓN</strong>, imposible de confundir con un CFDI válido.</li>
+          <li>Pantalla de facturación completa y funcional contra el mock.</li>
+          <li>Guarda de la relación venta ↔ CFDI, y los estados borrador / timbrada / cancelada / error.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Qué queda documentado, no inventado</h4>
+        <ul>
+          <li>Adaptador real de PAC. Se escribe cuando elijas proveedor y entregues credenciales de pruebas.</li>
+          <li>Candidatos: <strong>Facturama</strong> (API REST sencilla, buen sandbox), <strong>SW Sapien</strong>, <strong>Finkok</strong>, <strong>Prodigia</strong>. Recomiendo Facturama para empezar: es la de menor fricción de integración.</li>
+          <li>Carga del CSD (.cer / .key) y su contraseña, cifrados en reposo.</li>
+          <li><code>docs/FACTURACION.md</code> explicará paso a paso cómo conectar el PAC real.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="decision is-crit">
+      <span class="chip is-crit">Añadido crítico ausente en los requisitos</span>
+      <p><strong>Factura global de público en general.</strong> Casi ninguna venta de taquería se factura individualmente, pero el SAT exige amparar todas las ventas del periodo. El sistema agrupa las órdenes no facturadas del día o del mes en un CFDI con RFC <code>XAXX010101000</code>, receptor «PÚBLICO EN GENERAL», uso <code>S01</code> y el complemento de información global (periodicidad, meses, año).</p>
+      <p>Se controla con la tabla <code>invoice_global_orders</code>, que garantiza que ninguna venta se ampare dos veces ni se quede fuera. Sin esto el módulo fiscal no sería usable en la práctica.</p>
+    </div>
+
+    <p><strong>Flujo del cliente que pide factura:</strong> al cobrar se pregunta «¿Requiere factura?». Si sí, se captura o se busca el RFC (con perfil fiscal guardado para el próximo visitante), la orden queda marcada <code>invoice_requested</code> y el timbrado se procesa en segundo plano con reintentos. El cliente se lleva su ticket de inmediato; su factura llega por correo. La caja no se detiene esperando al PAC — ese es el punto.</p>
+  </section>
+
+  <!-- ============ 12 ============ -->
+  <section id="s12">
+    <div class="sec-head">
+      <p class="sec-num">12 — Autenticación y permisos</p>
+      <h2>Seguridad real, sin estorbar en la hora pico</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h4>Autenticación</h4>
+        <ul>
+          <li>Argon2id para contraseñas y PINs. Jamás texto plano.</li>
+          <li>JWT de acceso de 15 min firmado con secreto generado en la instalación (nunca uno de ejemplo en el repositorio).</li>
+          <li>Refresh rotativo de 30 días, guardado <em>hasheado</em> y revocable por dispositivo.</li>
+          <li>Bloqueo progresivo tras intentos fallidos + <code>rate limit</code> en <code>/auth/*</code>.</li>
+          <li><strong>PIN de turno:</strong> en una terminal ya autorizada, cambiar de cajero cuesta 4 dígitos. Escribir una contraseña completa entre taco y taco no ocurre, y el resultado real sería una sesión compartida todo el día.</li>
+          <li>El usuario semilla <code>admin</code> tiene <code>must_change_password</code> activo: no se puede vender sin cambiarla.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>Autorización</h4>
+        <ul>
+          <li>RBAC por <em>permiso</em>, no por rol duro: <code>products.create</code>, <code>sales.discount</code>, <code>sales.price_override</code>, <code>orders.cancel</code>, <code>cash.close</code>, <code>hr.view</code>, <code>reports.financial</code>, <code>audit.view</code>…</li>
+          <li>Se verifica <strong>siempre en el servidor</strong>. La interfaz oculta botones por comodidad, nunca por seguridad.</li>
+          <li>Vale de autorización supervisora: el gerente aprueba con PIN sin cerrar la sesión del cajero. Ambos quedan en auditoría.</li>
+          <li>Los endpoints de nómina, préstamos, costos y utilidad exigen <code>reports.financial</code>, que el rol trabajador no tiene (§3).</li>
+        </ul>
+      </div>
+    </div>
+
+    <h4>Configuración segura de Electron (§36)</h4>
+    <ul>
+      <li><code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code>.</li>
+      <li>El preload expone una superficie mínima y explícita: <code>printTicket</code>, <code>listPrinters</code>, <code>createBackup</code>, <code>appVersion</code>. Nada de <code>ipcRenderer</code> genérico.</li>
+      <li>Cada canal IPC valida su carga con Zod en el proceso principal antes de actuar.</li>
+      <li>Content‑Security‑Policy estricta; <code>webSecurity</code> activo; navegación externa bloqueada y abierta en el navegador del sistema.</li>
+      <li>El servidor escucha solo en la LAN, con CORS restringido a orígenes conocidos, <code>helmet</code> y límite de tamaño de cuerpo.</li>
+      <li>Consultas parametrizadas por Drizzle en el 100 % de los casos — la inyección SQL queda excluida por construcción, no por filtrado.</li>
+      <li>Los logs redactan tokens, hashes, RFC completos y cualquier dato de tarjeta.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 13 ============ -->
+  <section id="s13">
+    <div class="sec-head">
+      <p class="sec-num">13 — Plan de desarrollo por fases</p>
+      <h2>Cinco entregas, cada una utilizable</h2>
+    </div>
+    <p>Sigo tu §47: nada se construye antes de tiempo. Cada fase termina con la aplicación funcionando, probada y documentada — no con un andamio a medias. Los tiempos son de trabajo continuo.</p>
+
+    <div class="phase">
+      <div class="phase-tag">Fase 0<span>Cimientos · 1–2 días</span></div>
+      <div>
+        <ol>
+          <li>Monorepo pnpm + Turborepo, TypeScript estricto, ESLint, Prettier, Vitest.</li>
+          <li>Esqueleto de Electron con configuración segura y ventana en blanco que abre.</li>
+          <li>Fastify con <code>/health</code>, arrancado como proceso hijo desde Electron.</li>
+          <li>Drizzle conectado a SQLite en WAL; primera migración; <code>packages/core/money.ts</code> con su batería de pruebas.</li>
+          <li><code>electron-builder</code> produciendo un <code>TacoOS-Setup.exe</code> instalable <em>desde el primer día</em>. Empaquetar al final es donde mueren estos proyectos.</li>
+        </ol>
+        <p><strong>Terminada cuando:</strong> el .exe instala, abre y muestra «servidor conectado».</p>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-tag">Fase 1<span>El POS vende · 1–2 semanas</span></div>
+      <div>
+        <ol>
+          <li>Esquema completo de identidad, RBAC y catálogo + semilla (§45).</li>
+          <li>Login, JWT, refresh, cambio forzado de contraseña, PIN de turno.</li>
+          <li>Administración de usuarios, roles y permisos.</li>
+          <li>Categorías y productos con imagen, precio, costo y baja lógica.</li>
+          <li><strong>Pantalla de venta</strong>: cuadrícula táctil, carrito, cantidades, extras, notas, descuento con autorización.</li>
+          <li>Cobro en efectivo con cálculo de cambio, tarjeta y pago mixto. Idempotencia.</li>
+          <li>Motor de impresión + controlador de red + vista previa PDF + configuración de impresora.</li>
+          <li>Panel básico: ventas del día, órdenes, ticket promedio, más vendido.</li>
+          <li>Auditoría activa desde la primera venta.</li>
+          <li>Pruebas: unidad de <code>pricing</code> y <code>money</code>; integración de login/producto/orden/cobro; <strong>E2E completo login → orden → cobro → ticket</strong>.</li>
+        </ol>
+        <p><strong>Terminada cuando:</strong> la taquería podría operar con esto mañana.</p>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-tag">Fase 2<span>Operación · 1–2 semanas</span></div>
+      <div>
+        <ol>
+          <li><strong>Mesas</strong> (prioridad por Q2): mapa, estados, órdenes por mesa, división y unión de cuentas, propina por orden con su mesero.</li>
+          <li><strong>KDS</strong> con estados, cronómetro y filtros; comanda impresa opcional. Va temprano porque el flujo mesero → cocina es el que justifica el módulo móvil.</li>
+          <li>Ingredientes, unidades, existencias mínimas y máximas.</li>
+          <li>Recetas versionadas; costo real y margen calculados, no capturados.</li>
+          <li>Descuento automático de inventario al cobrar; ajustes, conteo físico y merma.</li>
+          <li>Alertas de existencia baja en panel y por WebSocket.</li>
+          <li>Proveedores y compras con recálculo de costo promedio.</li>
+          <li>Caja: apertura, fondo, entradas, retiros, gastos, propinas, cierre con diferencia e impresión del corte.</li>
+          <li>Modo Taquero.</li>
+          <li>Respaldo manual y automático con restauración protegida.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-tag">Fase 3<span>Negocio · 1–2 semanas</span></div>
+      <div>
+        <ol>
+          <li>Empleados con historial y vínculo a usuario.</li>
+          <li>Nómina con conceptos configurables, periodos y pagos enlazados a caja.</li>
+          <li>Préstamos con abonos automáticos desde nómina.</li>
+          <li>Clientes, perfiles fiscales e historial de compras.</li>
+          <li>Fidelización configurable: acumulación, canje, recompensas, caducidad.</li>
+          <li>Reportes de ventas, productos, métodos de pago, trabajadores e inventario, con exportación a CSV, Excel y PDF.</li>
+          <li>Panel completo de §4 con filtros de periodo y comparativos.</li>
+          <li>Análisis de productos de §25 y motor de reglas de §26–§27, con su mensaje explícito de datos insuficientes.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-tag">Fase 4<span>Fiscal y móvil · 1–2 semanas</span></div>
+      <div>
+        <ol>
+          <li>Módulo CFDI completo contra <code>MockProvider</code>: configuración fiscal, catálogos, individual y global.</li>
+          <li>Adaptador del PAC elegido, contra su sandbox, con credenciales reales de pruebas.</li>
+          <li>App Expo: login, mesas, catálogo, extras, notas, envío de orden, estado en vivo.</li>
+          <li>Alta de dispositivo por QR y aprobación por el administrador.</li>
+          <li>Sincronización en vivo verificada teléfono → cocina → caja.</li>
+          <li>Pruebas E2E del flujo móvil.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-tag">Fase 5<span>Multi‑sucursal · a evaluar</span></div>
+      <div>
+        <p>Fuera del alcance actual, pero sin deuda técnica que lo impida: portar el esquema a PostgreSQL, activar <code>sync_outbox</code>, panel corporativo entre sucursales, catálogo central y aislamiento por tenant. Las decisiones de UUIDv7, <code>org_id</code>/<code>branch_id</code> y capa de repositorios existen precisamente para que esta fase no exija reescribir.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 14 ============ -->
+  <section id="s14">
+    <div class="sec-head">
+      <p class="sec-num">14 — Riesgos técnicos</p>
+      <h2>Lo que puede salir mal, y qué hago al respecto</h2>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>Impresora térmica que no responde como el estándar</strong><span class="chip">Bajo · reducido por Q4</span></div>
+      <p>Era el riesgo número uno, y la confirmación de la <strong>Epson TM‑T20</strong> lo desactiva casi por completo: Epson publica su especificación ESC/POS y el corte, el cajón y las páginas de código están documentados. Queda el riesgo menor de la variante de interfaz. <strong>Mitigación:</strong> tres controladores intercambiables, página de prueba con todos los estilos y vista previa en PDF como red de seguridad.</p>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>Módulos nativos en el empaquetado de Electron</strong><span class="chip is-warn">Medio</span></div>
+      <p><code>better-sqlite3</code>, <code>argon2</code> y <code>serialport</code> son binarios que deben recompilarse para la versión de Electron. <strong>Mitigación:</strong> <code>electron-rebuild</code> en el flujo de build y generación del instalador desde la Fase 0, no al final. Descubrir esto en la semana seis es lo que retrasa proyectos.</p>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>Corte de luz a mitad de una venta</strong><span class="chip is-warn">Medio</span></div>
+      <p>Ocurre. <strong>Mitigación:</strong> SQLite en WAL con <code>synchronous=FULL</code> en las transacciones de cobro; toda escritura de venta es atómica; al reiniciar, las órdenes abiertas se recuperan tal cual estaban. Recomendación operativa: un no‑break de $800 en la caja principal.</p>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>Un solo punto de fallo: la PC servidor</strong><span class="chip is-warn">Medio</span></div>
+      <p>Si esa computadora muere, todo el local se detiene. <strong>Mitigación:</strong> respaldo automático horario a una segunda ubicación (USB o carpeta de red), procedimiento documentado de levantamiento en otra PC, y la restricción explícita de que el servidor <em>es</em> la caja principal, no una máquina extra que alguien apague.</p>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>Redondeo del IVA y descuadres de un centavo</strong><span class="chip is-warn">Medio</span></div>
+      <p>Con precios que incluyen IVA, la base se calcula hacia atrás y los centavos se pierden al repartir un descuento entre partidas. <strong>Mitigación:</strong> aritmética entera con reparto de residuo determinista (el sobrante va a la primera partida), y pruebas unitarias específicas de cuadre.</p>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>Dependencia del PAC y sus costos</strong><span class="chip is-warn">Medio</span></div>
+      <p>Cada timbre cuesta y el servicio puede caerse. <strong>Mitigación:</strong> interfaz con implementaciones intercambiables, timbrado asíncrono con cola de reintentos, y una caja que nunca se bloquea esperando al SAT.</p>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>WiFi doméstico inestable para el módulo móvil</strong><span class="chip">Bajo</span></div>
+      <p><strong>Mitigación:</strong> catálogo cacheado en el teléfono, cola de envío con reintentos, indicador visible de conexión, e IP fija para el servidor. Recomendación operativa: un access point decente, no el módem del proveedor.</p>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>SmartScreen bloqueando el instalador</strong><span class="chip">Bajo</span></div>
+      <p>Windows advierte sobre ejecutables sin firmar. <strong>Mitigación:</strong> documentar el procedimiento de instalación; para distribución comercial hará falta un certificado de firma de código (~$200–400 USD/año). No bloquea el desarrollo.</p>
+    </div>
+
+    <div class="risk">
+      <div class="risk-h"><strong>Sobre‑alcance</strong><span class="chip is-crit">Alto</span></div>
+      <p>El requisito describe unos 20 módulos. Construidos en desorden, ninguno queda terminado. <strong>Mitigación:</strong> el plan por fases de §13 y tu propia regla §47. La Fase 1 debe poder operar sola, sin las otras cuatro.</p>
+    </div>
+  </section>
+
+  <!-- ============ 15 ============ -->
+  <section id="s15">
+    <div class="sec-head">
+      <p class="sec-num">15 — Decisiones que necesito confirmar</p>
+      <h2>Nueve preguntas antes de escribir código</h2>
+    </div>
+    <p>Q1 a Q4 ya están <strong>resueltas</strong> y aplicadas al diseño; quedan cinco preguntas con valor por defecto razonable que no frenan la implementación.</p>
+
+    <div class="panel">
+      <h4>Resueltas el 18 de agosto</h4>
+      <ul>
+        <li><strong>Q1 · IVA:</strong> incluido en el precio, desglosado en ticket y CFDI.</li>
+        <li><strong>Q2 · Topología:</strong> una caja como servidor de sucursal, más meseros con teléfono. Mesas y propinas al centro de la Fase 2.</li>
+        <li><strong>Q3 · Día de negocio:</strong> corte a las 5:00 AM.</li>
+        <li><strong>Q4 · Impresora:</strong> Epson TM‑T20 (M249A), 80 mm, 42 caracteres. Falta confirmar el tipo de cable; no bloquea.</li>
+      </ul>
+    </div>
+
+    <div class="q">
+      <p class="q-num">Q5</p>
+      <h3>¿Régimen fiscal y PAC?</h3>
+      <p>Necesario para la Fase 4. El régimen (RESICO, actividad empresarial, persona moral) afecta los catálogos y las validaciones. El PAC define el adaptador que se escribe.</p>
+      <p class="rec"><b>Recomiendo:</b> arrancar con <b>Facturama</b> en sandbox; su API REST es la más simple de integrar y su ambiente de pruebas es gratuito.</p>
+    </div>
+
+    <div class="q">
+      <p class="q-num">Q6 · derivada de Q2</p>
+      <h3>¿Cómo se reparten las propinas entre meseros?</h3>
+      <p>Con meseros confirmados, las propinas entran seguro. Lo que falta decidir es el reparto: cada mesero se queda con las suyas, o se juntan y se dividen al cierre del turno. Afecta al corte de caja y al enlace con nómina.</p>
+      <p class="rec"><b>Recomiendo:</b> registrar la propina por orden con su mesero desde la Fase 2, y dejar el reparto como un reporte de cierre en lugar de una regla automática. Así soporta ambos esquemas sin decidir ahora.</p>
+    </div>
+
+    <div class="q">
+      <p class="q-num">Q7</p>
+      <h3>¿Existe ya un catálogo real de productos y recetas?</h3>
+      <p>La semilla de §45 tendrá los ejemplos que pediste. Si me pasas el menú real con precios y los gramajes reales, la Fase 2 se prueba contra datos verdaderos en lugar de inventados.</p>
+      <p class="rec"><b>Recomiendo:</b> empezar con la semilla de ejemplo y cargar el menú real al terminar la Fase 1, desde la propia interfaz.</p>
+    </div>
+
+    <div class="q">
+      <p class="q-num">Q8</p>
+      <h3>¿Idioma y moneda únicos?</h3>
+      <p>Español de México y pesos mexicanos en toda la interfaz, sin capa de internacionalización.</p>
+      <p class="rec"><b>Recomiendo:</b> sí — pero con todos los textos en un archivo de cadenas, para que traducir después sea posible sin tocar componentes.</p>
+    </div>
+
+    <div class="q">
+      <p class="q-num">Q9</p>
+      <h3>¿Confirmas Electron y SQLite frente a las alternativas?</h3>
+      <p>Electron sobre Tauri por acceso al hardware de impresión; SQLite local sobre PostgreSQL por confiabilidad sin servicio, dejando PostgreSQL para la nube. Ambas razones están en §02.</p>
+      <p class="rec"><b>Recomiendo:</b> confirmar ambas. Si prefieres PostgreSQL local pese a todo, se puede — pero añade un servicio que administrar en la computadora de la taquería.</p>
+    </div>
+
+    <hr>
+
+    <div class="decision">
+      <span class="chip">Siguiente paso</span>
+      <p>Con Q1 a Q4 resueltas, lo siguiente es la <strong>Fase 0 y la Fase 1</strong>: monorepo, esquema, autenticación, productos, pantalla de venta, cobro con cambio, ticket en la TM‑T20, panel básico, pruebas y un <code>TacoOS-Setup.exe</code> instalable. Q5 a Q9 se contestan sobre la marcha sin frenar nada.</p>
+    </div>
+  </section>
+
+</main>
+</div>
