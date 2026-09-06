@@ -32,7 +32,7 @@ export const orders = sqliteTable(
       .notNull()
       .references(() => branches.id),
     folio: text("folio").notNull(),
-    channel: text("channel", { enum: ["pos", "mobile"] }).notNull().default("pos"),
+    channel: text("channel", { enum: ["pos", "mobile", "delivery"] }).notNull().default("pos"),
     tableId: text("table_id").references(() => tables.id),
     parentOrderId: text("parent_order_id"),
     status: text("status", { enum: ["pending", "paid", "cancelled", "refunded"] })
@@ -133,4 +133,31 @@ export const payments = sqliteTable("payments", {
     .references(() => users.id),
   cashSessionId: text("cash_session_id"),
   createdAt: integer("created_at").notNull().$defaultFn(Date.now),
+});
+
+export const DELIVERY_STATUS = ["recibido", "preparando", "en_camino", "entregado", "cancelado"] as const;
+export type DeliveryStatus = (typeof DELIVERY_STATUS)[number];
+
+/**
+ * Solo existe cuando orders.channel = 'delivery' (uno por orden, igual que
+ * customer_tax_profiles cuelga de customers). Vive junto a `tables` porque
+ * resuelve el mismo problema — "¿a dónde va esta orden?" — para el caso en
+ * que el cliente no viene al local.
+ */
+export const deliveryOrders = sqliteTable("delivery_orders", {
+  id: id(),
+  orderId: text("order_id")
+    .notNull()
+    .unique()
+    .references(() => orders.id),
+  phone: text("phone").notNull(),
+  address: text("address").notNull(),
+  /** Descripción del domicilio para encontrarlo: "casa azul, portón negro". */
+  addressReference: text("address_reference"),
+  notes: text("notes"),
+  status: text("status", { enum: DELIVERY_STATUS }).notNull().default("recibido"),
+  deliveredBy: text("delivered_by").references(() => users.id),
+  requestedAt: integer("requested_at").notNull().$defaultFn(Date.now),
+  dispatchedAt: integer("dispatched_at"),
+  deliveredAt: integer("delivered_at"),
 });

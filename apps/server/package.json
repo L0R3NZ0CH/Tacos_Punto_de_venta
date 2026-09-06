@@ -18,6 +18,7 @@
     "@fastify/rate-limit": "^10.2.1",
     "@tacoos/core": "workspace:*",
     "@tacoos/db": "workspace:*",
+    "@tacoos/printing": "workspace:*",
     "@tacoos/shared": "workspace:*",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.45.2",

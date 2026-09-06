@@ -1,8 +1,9 @@
-import { ChangePasswordSchema, LoginSchema, PinLoginSchema } from "@tacoos/shared";
+import { AuthorizeActionSchema, ChangePasswordSchema, LoginSchema, PinLoginSchema } from "@tacoos/shared";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { logAudit } from "../../lib/audit.js";
 import { unauthorized } from "../../lib/errors.js";
+import { issueVoucher } from "../../lib/vouchers.js";
 import * as authService from "./service.js";
 
 const RefreshSchema = z.object({ refreshToken: z.string().min(1) });
@@ -44,5 +45,27 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
   app.get("/auth/me", { preHandler: app.authenticate }, async (request, reply) => {
     return reply.send({ user: request.user });
+  });
+
+  app.post("/auth/authorize", { preHandler: app.authenticate }, async (request, reply) => {
+    if (!request.user) throw unauthorized();
+    const body = AuthorizeActionSchema.parse(request.body);
+    const supervisor = await authService.authorizeAction(app.db, body.username, body.password, body.permissionKey);
+    const { token, expiresAt } = issueVoucher({
+      permissionKey: body.permissionKey,
+      branchId: request.user.branchId,
+      supervisorId: supervisor.id,
+      supervisorName: supervisor.fullName,
+    });
+    await logAudit(app.db, {
+      userId: supervisor.id,
+      action: "authorization_granted",
+      entity: "user",
+      entityId: request.user.sub,
+      after: { permissionKey: body.permissionKey },
+      severity: "warning",
+      ip: request.ip,
+    });
+    return reply.send({ authorizationToken: token, expiresAt, supervisorName: supervisor.fullName });
   });
 }

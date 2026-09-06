@@ -8,10 +8,16 @@ import { config } from "./config.js";
 import { AppError } from "./lib/errors.js";
 import { authenticate } from "./middleware/authenticate.js";
 import { requirePermission } from "./middleware/requirePermission.js";
+import { requirePermissionOrVoucher } from "./middleware/requirePermissionOrVoucher.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { catalogRoutes } from "./modules/catalog/routes.js";
+import { dashboardRoutes } from "./modules/dashboard/routes.js";
 import { healthRoutes } from "./modules/health/routes.js";
+import { kitchenRoutes } from "./modules/kitchen/routes.js";
 import { orderRoutes } from "./modules/orders/routes.js";
+import { printingRoutes } from "./modules/printing/routes.js";
+import { tablesRoutes } from "./modules/tables/routes.js";
+import { usersRoutes } from "./modules/users/routes.js";
 import "./types/fastify.js";
 
 export interface BuildAppOptions {
@@ -39,6 +45,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate("sqlite", sqlite);
   app.decorate("authenticate", authenticate);
   app.decorate("requirePermission", requirePermission);
+  app.decorate("requirePermissionOrVoucher", requirePermissionOrVoucher);
+  app.decorate("voucherStore", new Set<string>());
 
   app.addHook("onClose", async () => {
     sqlite.close();
@@ -81,6 +89,11 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     instance.addHook("preHandler", app.authenticate);
     await instance.register(catalogRoutes);
     await instance.register(orderRoutes);
+    await instance.register(printingRoutes);
+    await instance.register(usersRoutes);
+    await instance.register(dashboardRoutes);
+    await instance.register(tablesRoutes);
+    await instance.register(kitchenRoutes);
   });
 
   await app.register(healthRoutes);

@@ -2,6 +2,7 @@ import {
   AddOrderItemSchema,
   CancelOrderSchema,
   CreateOrderSchema,
+  DeliveryUpdateSchema,
   OrderDiscountSchema,
   PayOrderSchema,
   UpdateOrderItemSchema,
@@ -10,6 +11,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { logAudit } from "../../lib/audit.js";
 import { unauthorized } from "../../lib/errors.js";
+import { verifyVoucher } from "../../lib/vouchers.js";
 import * as orderService from "./service.js";
 
 const OrderIdParams = z.object({ id: z.string().uuid() });
@@ -20,6 +22,12 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
   app.get("/orders", async (request, reply) => {
     if (!request.user) throw unauthorized();
     const orders = await orderService.listOpenOrders(app.db, request.user.branchId);
+    return reply.send({ orders });
+  });
+
+  app.get("/deliveries/active", async (request, reply) => {
+    if (!request.user) throw unauthorized();
+    const orders = await orderService.listActiveDeliveries(app.db, request.user.branchId);
     return reply.send({ orders });
   });
 
@@ -58,12 +66,26 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
     return reply.send({ order });
   });
 
-  app.post("/orders/:id/discounts", { preHandler: app.requirePermission("sales.discount") }, async (request, reply) => {
+  app.post("/orders/:id/send-kitchen", { preHandler: app.requirePermission("orders.create") }, async (request, reply) => {
+    const { id } = OrderIdParams.parse(request.params);
+    const order = await orderService.sendToKitchen(app.db, id);
+    return reply.send({ order });
+  });
+
+  app.post("/orders/:id/discounts", { preHandler: app.requirePermissionOrVoucher("sales.discount") }, async (request, reply) => {
     if (!request.user) throw unauthorized();
     const { id } = OrderIdParams.parse(request.params);
     const body = OrderDiscountSchema.parse(request.body);
     const order = await orderService.applyDiscount(app.db, id, request.user.sub, body);
-    await logAudit(app.db, { userId: request.user.sub, action: "order_discount", entity: "order", entityId: id, after: body, severity: "warning", ip: request.ip });
+    await logAudit(app.db, {
+      userId: request.user.sub,
+      action: "order_discount",
+      entity: "order",
+      entityId: id,
+      after: { kind: body.kind, value: body.value, reason: body.reason, authorizedBy: request.supervisor?.id },
+      severity: "warning",
+      ip: request.ip,
+    });
     return reply.send({ order });
   });
 
@@ -76,13 +98,42 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
     return reply.send({ order });
   });
 
+  app.patch("/orders/:id/delivery", { preHandler: app.requirePermission("orders.create") }, async (request, reply) => {
+    const { id } = OrderIdParams.parse(request.params);
+    const body = DeliveryUpdateSchema.parse(request.body);
+    const order = await orderService.updateDelivery(app.db, id, body);
+    return reply.send({ order });
+  });
+
+  app.post("/orders/:id/print", { preHandler: app.requirePermission("orders.pay") }, async (request, reply) => {
+    const { id } = OrderIdParams.parse(request.params);
+    const result = await orderService.reprintOrder(app.db, id);
+    return reply.send(result);
+  });
+
   app.post("/orders/:id/cancel", { preHandler: app.requirePermission("orders.create") }, async (request, reply) => {
     if (!request.user) throw unauthorized();
     const { id } = OrderIdParams.parse(request.params);
     const body = CancelOrderSchema.parse(request.body);
-    const hasCancelPermission = request.user.permissions.includes("orders.cancel");
+
+    let hasCancelPermission = request.user.permissions.includes("orders.cancel");
+    let authorizedBy: string | undefined;
+    if (!hasCancelPermission && body.authorizationToken) {
+      const voucher = verifyVoucher(body.authorizationToken, "orders.cancel", request.user.branchId, app.voucherStore);
+      hasCancelPermission = true;
+      authorizedBy = voucher.supervisorId;
+    }
+
     const order = await orderService.cancelOrder(app.db, id, request.user.sub, body.reason, hasCancelPermission);
-    await logAudit(app.db, { userId: request.user.sub, action: "order_cancel", entity: "order", entityId: id, after: body, severity: "critical", ip: request.ip });
+    await logAudit(app.db, {
+      userId: request.user.sub,
+      action: "order_cancel",
+      entity: "order",
+      entityId: id,
+      after: { reason: body.reason, authorizedBy },
+      severity: "critical",
+      ip: request.ip,
+    });
     return reply.send({ order });
   });
 }

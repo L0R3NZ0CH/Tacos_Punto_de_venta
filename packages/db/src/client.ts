@@ -24,8 +24,21 @@ export function createDb(filePath: string) {
         stmt.run(...params);
         return { rows: [] };
       }
-      const rawRows = stmt.all(...params) as Record<string, unknown>[];
-      const rows = rawRows.map((row) => Object.values(row));
+      /**
+       * drizzle-orm/sqlite-proxy reconstruye cada fila por POSICIÓN, no por
+       * nombre — pero node:sqlite, por defecto, entrega cada fila como un
+       * objeto { columna: valor }. En un JOIN entre dos tablas que comparten
+       * un nombre de columna (p. ej. `id` en `orders` y `delivery_orders`,
+       * cualquier par de tablas de este esquema en realidad, todas tienen
+       * `id`), ese objeto colapsa la columna repetida y el conteo de campos
+       * ya no coincide con lo que drizzle espera: los valores se corren de
+       * lugar en silencio. `setReturnArrays` hace que la fila se entregue ya
+       * como arreglo posicional, sin pasar por un objeto — sin colisión
+       * posible, sin necesidad de alias únicos en cada select.
+       */
+      stmt.setReturnArrays(true);
+      // El tipo de StatementSync.all() no distingue el modo setReturnArrays: en runtime son arreglos, no objetos.
+      const rows = stmt.all(...params) as unknown as unknown[][];
       if (method === "get") {
         return { rows: rows[0] ?? [] };
       }

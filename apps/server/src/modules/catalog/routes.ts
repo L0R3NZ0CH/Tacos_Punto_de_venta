@@ -11,7 +11,8 @@ const IdParams = z.object({ id: z.string().uuid() });
 export async function catalogRoutes(app: FastifyInstance): Promise<void> {
   app.get("/categories", async (request, reply) => {
     if (!request.user) throw unauthorized();
-    const categories = await catalogService.listCategories(app.db, request.user.branchId);
+    const includeInactive = Boolean(request.query && typeof request.query === "object" && "includeInactive" in request.query);
+    const categories = await catalogService.listCategories(app.db, request.user.branchId, { includeInactive });
     return reply.send({ categories });
   });
 

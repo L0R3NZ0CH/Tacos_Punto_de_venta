@@ -4,11 +4,14 @@ import { schema, type TacoDb } from "@tacoos/db";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { AppError, notFound } from "../../lib/errors.js";
 
-export async function listCategories(db: TacoDb, branchId: string) {
+export async function listCategories(db: TacoDb, branchId: string, options: { includeInactive?: boolean } = {}) {
+  const conditions = [eq(schema.categories.branchId, branchId), isNull(schema.categories.deletedAt)];
+  if (!options.includeInactive) conditions.push(eq(schema.categories.active, true));
+
   return db
     .select()
     .from(schema.categories)
-    .where(and(eq(schema.categories.branchId, branchId), eq(schema.categories.active, true), isNull(schema.categories.deletedAt)))
+    .where(and(...conditions))
     .orderBy(asc(schema.categories.sortOrder));
 }
 

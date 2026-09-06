@@ -1,7 +1,7 @@
 import { generateId, hashPassword, verifyPassword } from "@tacoos/shared";
 import { schema, type TacoDb } from "@tacoos/db";
 import { and, eq, isNull } from "drizzle-orm";
-import { AppError, accountLocked, invalidCredentials, notFound, unauthorized } from "../../lib/errors.js";
+import { AppError, accountLocked, forbidden, invalidCredentials, notFound, unauthorized } from "../../lib/errors.js";
 import { generateRefreshToken, hashToken, signAccessToken } from "../../lib/tokens.js";
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -128,6 +128,30 @@ export async function refreshSession(db: TacoDb, rawToken: string) {
 export async function logout(db: TacoDb, rawToken: string): Promise<void> {
   const hash = hashToken(rawToken);
   await db.update(schema.refreshTokens).set({ revokedAt: Date.now() }).where(eq(schema.refreshTokens.tokenHash, hash));
+}
+
+/**
+ * Valida las credenciales de un supervisor y que tenga el permiso pedido,
+ * sin abrir una sesión para él (§00 — autorización supervisora: el cajero
+ * sigue siendo quien opera, el supervisor solo desbloquea la acción).
+ */
+export async function authorizeAction(db: TacoDb, username: string, password: string, permissionKey: string) {
+  const rows = await db
+    .select()
+    .from(schema.users)
+    .where(and(eq(schema.users.username, username), isNull(schema.users.deletedAt)))
+    .limit(1);
+  const user = rows[0];
+  if (!user || !user.active) throw invalidCredentials();
+  if (user.lockedUntil && user.lockedUntil > Date.now()) throw accountLocked();
+
+  const valid = await verifyPassword(user.passwordHash, password);
+  if (!valid) throw invalidCredentials();
+
+  const permissions = await getEffectivePermissions(db, user.roleId, user.id);
+  if (!permissions.includes(permissionKey)) throw forbidden();
+
+  return user;
 }
 
 export async function changePassword(

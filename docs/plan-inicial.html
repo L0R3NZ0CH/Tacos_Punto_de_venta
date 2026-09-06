@@ -606,11 +606,12 @@ graph TB
         <thead><tr><th>Tabla</th><th>Columnas clave</th><th>Notas</th></tr></thead>
         <tbody>
           <tr><td class="col-t">tables</td><td>branch_id, name, zone, seats, status, current_order_id</td><td>Estados: libre, ocupada, reservada, por_pagar.</td></tr>
-          <tr><td class="col-t">orders</td><td>branch_id, <strong>folio</strong>, channel, table_id, customer_id, parent_order_id, status, kitchen_status, subtotal_cents, discount_cents, tax_cents, tip_cents, total_cents, opened_by, closed_by, cash_session_id, <strong>business_day</strong>, cancel_reason, cancel_authorized_by, rev</td><td><code>parent_order_id</code> resuelve la división de cuenta. <code>rev</code> da bloqueo optimista contra ediciones simultáneas desde caja y teléfono.</td></tr>
+          <tr><td class="col-t">orders</td><td>branch_id, <strong>folio</strong>, channel, table_id, customer_id, parent_order_id, status, kitchen_status, subtotal_cents, discount_cents, tax_cents, tip_cents, total_cents, opened_by, closed_by, cash_session_id, <strong>business_day</strong>, cancel_reason, cancel_authorized_by, rev</td><td><code>parent_order_id</code> resuelve la división de cuenta. <code>rev</code> da bloqueo optimista contra ediciones simultáneas desde caja y teléfono. <code>channel</code>: <code>pos</code> (mostrador/mesa), <code>mobile</code> (mesero) o <code>delivery</code> (domicilio, agregado a petición del cliente — ver <code>delivery_orders</code>).</td></tr>
           <tr><td class="col-t">order_items</td><td>order_id, product_id, <strong>name_snapshot</strong>, qty, unit_price_cents, <strong>unit_cost_snapshot</strong>, discount_cents, tax_cents, line_total_cents, note, kitchen_status, sent_at, created_by, voided_by, void_reason</td><td>Las instantáneas de nombre, precio y costo hacen que un ticket de hace un año se reimprima idéntico aunque el producto haya cambiado.</td></tr>
           <tr><td class="col-t">order_item_modifiers</td><td>order_item_id, modifier_id, name_snapshot, price_delta_cents, qty</td><td>Los «sin cebolla» viajan al KDS y a la app móvil.</td></tr>
           <tr><td class="col-t">order_discounts</td><td>order_id, order_item_id, kind, value, amount_cents, reason, <strong>authorized_by</strong></td><td>Todo descuento nombra a quien lo autorizó.</td></tr>
           <tr><td class="col-t">payments</td><td>order_id, method, amount_cents, tendered_cents, change_cents, reference, card_brand, <strong>card_last4</strong>, terminal_ref, status, user_id, cash_session_id</td><td>Varias filas por orden = pago mixto. <strong>Solo los 4 últimos dígitos, jamás PAN ni CVV</strong> (§11).</td></tr>
+          <tr><td class="col-t">delivery_orders</td><td>order_id (único), phone, address, address_reference, delivered_by, status, requested_at, dispatched_at, delivered_at, notes</td><td>Solo existe cuando <code>orders.channel = 'delivery'</code>: uno por orden, igual que <code>customer_tax_profiles</code> cuelga de <code>customers</code>. <code>address_reference</code> es la descripción del domicilio para encontrarlo («casa azul, portón negro»). <code>delivered_by</code> referencia a <code>users</code> — el repartidor asignado. <code>status</code>: <code>recibido</code> → <code>preparando</code> → <code>en_camino</code> → <code>entregado</code> (o <code>cancelado</code>), independiente de <code>orders.status</code> porque el domicilio suele cobrarse hasta la entrega.</td></tr>
           <tr><td class="col-t">cash_sessions</td><td>branch_id, device_id, opened_by, opening_float_cents, closed_by, expected_cash_cents, counted_cash_cents, <strong>difference_cents</strong>, expected_card_cents, expected_transfer_cents, status</td><td>El turno de caja, con responsable de apertura y de cierre.</td></tr>
           <tr><td class="col-t">cash_movements</td><td>cash_session_id, type, amount_cents, concept, category, user_id, authorized_by</td><td>Tipos: fondo, entrada, retiro, gasto, propina.</td></tr>
         </tbody>
@@ -701,6 +702,7 @@ graph TB
           <li>Venta rápida</li>
           <li>Modo Taquero (§29)</li>
           <li>Mesas</li>
+          <li>Domicilio (mismo módulo que Mesas: dirección, teléfono, repartidor y estado de entrega)</li>
           <li>Órdenes pendientes</li>
           <li>Cobro y cambio</li>
           <li>Caja y cortes</li>
@@ -851,6 +853,8 @@ graph TB
           <tr><td class="col-t">POST /orders/:id/cancel</td><td>orders.cancel</td><td>Motivo obligatorio + autorización. Revierte inventario con movimientos nuevos.</td></tr>
           <tr><td class="col-t">GET /kitchen/orders</td><td>kitchen.view</td><td>Cola del KDS. <code>PATCH /kitchen/items/:id</code> cambia estado.</td></tr>
           <tr><td class="col-t">GET/POST /tables</td><td>tables.*</td><td>Mapa y asignación de órdenes.</td></tr>
+          <tr><td class="col-t">POST /orders (channel: delivery)</td><td>orders.create</td><td>Crea la orden y su <code>delivery_orders</code> en la misma llamada: teléfono, dirección y referencia del domicilio.</td></tr>
+          <tr><td class="col-t">PATCH /orders/:id/delivery</td><td>orders.create</td><td>Asigna repartidor y avanza el estado de entrega (recibido → preparando → en camino → entregado) — mismo permiso que armar la orden, no uno nuevo de administración.</td></tr>
           <tr><td class="col-t">POST /cash/sessions/open · close</td><td>cash.open / cash.close</td><td>Cierre compara esperado contra contado y fija la diferencia.</td></tr>
           <tr><td class="col-t">POST /cash/movements</td><td>cash.movement</td><td>Entradas, retiros, gastos, propinas.</td></tr>
           <tr><td class="col-t">/inventory · /ingredients · /recipes · /suppliers · /purchases</td><td>inventory.*</td><td>CRUD, ajustes, conteo físico y kardex.</td></tr>
@@ -1201,6 +1205,7 @@ Mesa 7    Atendió: Carlos
       <div>
         <ol>
           <li><strong>Mesas</strong> (prioridad por Q2): mapa, estados, órdenes por mesa, división y unión de cuentas, propina por orden con su mesero.</li>
+          <li><strong>Domicilio</strong> (agregado a petición, vive junto a Mesas): canal <code>delivery</code> en la orden; dirección, teléfono y descripción del domicilio para encontrarlo; asignar repartidor; estado de entrega independiente del cobro (recibido → preparando → en camino → entregado).</li>
           <li><strong>KDS</strong> con estados, cronómetro y filtros; comanda impresa opcional. Va temprano porque el flujo mesero → cocina es el que justifica el módulo móvil.</li>
           <li>Ingredientes, unidades, existencias mínimas y máximas.</li>
           <li>Recetas versionadas; costo real y margen calculados, no capturados.</li>

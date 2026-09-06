@@ -1,5 +1,6 @@
 import { formatMXN } from "@tacoos/core";
 import { useMemo, useState } from "react";
+import { apiFetch } from "../../lib/api";
 import { useOrderStore } from "../../stores/orderStore";
 
 type Method = "cash" | "card" | "other";
@@ -16,6 +17,9 @@ export function CheckoutModal({ totalCents, onClose }: { totalCents: number; onC
   const [method, setMethod] = useState<Method>("cash");
   const [tenderedText, setTenderedText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [paidOrderId, setPaidOrderId] = useState<string | null>(null);
+  const [printStatus, setPrintStatus] = useState<string | null>(null);
+  const [reprinting, setReprinting] = useState(false);
 
   const tenderedCents = useMemo(() => {
     const value = Number.parseFloat(tenderedText.replace(",", "."));
@@ -28,6 +32,7 @@ export function CheckoutModal({ totalCents, onClose }: { totalCents: number; onC
   async function handleConfirm() {
     setError(null);
     try {
+      const orderIdBeforePay = useOrderStore.getState().order?.id;
       await pay([
         {
           method,
@@ -35,11 +40,58 @@ export function CheckoutModal({ totalCents, onClose }: { totalCents: number; onC
           tenderedCents: method === "cash" ? tenderedCents : undefined,
         },
       ]);
-      useOrderStore.getState().reset();
-      onClose();
+      if (orderIdBeforePay) setPaidOrderId(orderIdBeforePay);
     } catch {
       setError("No se pudo registrar el cobro. Intenta de nuevo.");
     }
+  }
+
+  async function handleReprint() {
+    if (!paidOrderId) return;
+    setReprinting(true);
+    setPrintStatus(null);
+    try {
+      await apiFetch(`/orders/${paidOrderId}/print`, { method: "POST" });
+      setPrintStatus("Ticket enviado a la impresora.");
+    } catch (err) {
+      setPrintStatus(err instanceof Error ? err.message : "No se pudo imprimir el ticket.");
+    } finally {
+      setReprinting(false);
+    }
+  }
+
+  function handleDone() {
+    useOrderStore.getState().reset();
+    onClose();
+  }
+
+  if (paidOrderId) {
+    return (
+      <div className="modal-backdrop" onClick={handleDone}>
+        <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-title">Cobro registrado</div>
+          <div className="modal-total">{formatMXN(totalCents)}</div>
+          {method === "cash" && changeCents > 0 && (
+            <div className="modal-change">
+              <span>Cambio</span>
+              <span className="value">{formatMXN(changeCents)}</span>
+            </div>
+          )}
+          <div style={{ fontSize: 13, color: "var(--ink-2)", textAlign: "center" }}>
+            El ticket se envió a la impresora predeterminada, si hay una configurada.
+          </div>
+          {printStatus && <div style={{ fontSize: 13, color: "var(--accent)", textAlign: "center" }}>{printStatus}</div>}
+          <div className="modal-actions">
+            <button className="modal-btn-secondary" onClick={handleReprint} disabled={reprinting}>
+              {reprinting ? "Imprimiendo…" : "Reimprimir ticket"}
+            </button>
+            <button className="modal-btn-primary" onClick={handleDone}>
+              Nueva venta
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

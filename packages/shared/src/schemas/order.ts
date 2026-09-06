@@ -1,12 +1,23 @@
 import { z } from "zod";
+import { DeliveryCreateSchema } from "./delivery.js";
 
-export const OrderChannelSchema = z.enum(["pos", "mobile"]);
+export const OrderChannelSchema = z.enum(["pos", "mobile", "delivery"]);
 
-export const CreateOrderSchema = z.object({
-  channel: OrderChannelSchema.default("pos"),
-  tableId: z.string().uuid().optional(),
-  customerId: z.string().uuid().optional(),
-});
+export const CreateOrderSchema = z
+  .object({
+    channel: OrderChannelSchema.default("pos"),
+    tableId: z.string().uuid().optional(),
+    customerId: z.string().uuid().optional(),
+    delivery: DeliveryCreateSchema.optional(),
+  })
+  .refine((data) => data.channel !== "delivery" || data.delivery, {
+    message: "Captura los datos de entrega para una orden a domicilio.",
+    path: ["delivery"],
+  })
+  .refine((data) => !(data.tableId && data.delivery), {
+    message: "Una orden no puede ser de mesa y a domicilio al mismo tiempo.",
+    path: ["tableId"],
+  });
 export type CreateOrderInput = z.infer<typeof CreateOrderSchema>;
 
 export const OrderItemModifierSchema = z.object({

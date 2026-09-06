@@ -12,9 +12,14 @@ declare module "fastify" {
     sqlite: DatabaseSync;
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     requirePermission: (permissionKey: string) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    requirePermissionOrVoucher: (permissionKey: string) => (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    /** jti de vales de autorización supervisora ya consumidos, por instancia del servidor (§lib/vouchers.ts). */
+    voucherStore: Set<string>;
   }
   interface FastifyRequest {
     user?: AccessTokenPayload;
+    /** Quién autorizó la acción con un vale supervisor, si el usuario no tenía el permiso directo. */
+    supervisor?: { id: string; fullName: string };
   }
 }
 
